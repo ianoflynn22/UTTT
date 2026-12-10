@@ -19,7 +19,9 @@ export const Route = createFileRoute("/leaderboard")({
       { property: "og:description", content: "Top-rated players in every mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { property: "og:url", content: "https://utttplus.com/leaderboard" },
     ],
+    links: [{ rel: "canonical", href: "https://utttplus.com/leaderboard" }],
   }),
   component: Leaderboard,
 });
