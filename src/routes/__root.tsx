@@ -15,7 +15,7 @@ import { FriendPresence } from "@/components/FriendPresence";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { CookieBanner } from "@/components/CookieBanner";
-import { AdFooterBanner, AdHeaderBanner, AdInterstitial } from "@/components/AdBanner";
+import { ADSENSE_CLIENT, AdFooterBanner, AdHeaderBanner } from "@/components/AdBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { name: "google-adsense-account", content: "ca-pub-7283981279162493" },
+      { name: "google-adsense-account", content: ADSENSE_CLIENT },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Ultimate Tic-Tac-Toe Plus" },
@@ -106,6 +106,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap",
+      },
+    ],
+    scripts: [
+      {
+        async: true,
+        crossOrigin: "anonymous",
+        src: `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`,
       },
     ],
   }),
@@ -196,7 +203,6 @@ function RootComponent() {
         <FooterRow items={FOOTER_LINKS} />
       </div>
       </footer>
-      <AdInterstitial />
       <CookieBanner />
     </QueryClientProvider>
   );
