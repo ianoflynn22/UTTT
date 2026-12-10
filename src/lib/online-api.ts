@@ -154,8 +154,8 @@ export const makeMove = createServerFn({ method: "POST" })
     const { data: upd, error: uerr } = await supabaseAdmin
       .from("games")
       .update({
-        state: next as unknown as Json,
-        moves: [...(Array.isArray(g.moves) ? g.moves : []), { p: role, b: data.move.b, c: data.move.c }] as unknown as Json,
+        state: next as unknown as NonNullable<Json>,
+        moves: [...(Array.isArray(g.moves) ? g.moves : []), { p: role, b: data.move.b, c: data.move.c }] as unknown as NonNullable<Json>,
         status: finished ? "finished" : "active",
         winner: next.winner,
         move_seq: g.move_seq + 1,

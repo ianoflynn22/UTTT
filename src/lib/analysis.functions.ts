@@ -72,7 +72,7 @@ export const analyzeGame = createServerFn({ method: "POST" })
       signal,
     });
 
-    const { error: serr } = await context.supabase.from("game_analyses").insert({ game_id: g.id, user_id: context.userId, mode, analysis: analysis as unknown as Json });
+    const { error: serr } = await context.supabase.from("game_analyses").insert({ game_id: g.id, user_id: context.userId, mode, analysis: analysis as unknown as NonNullable<Json> });
     if (serr) console.error("Failed to save analysis:", serr.message);
     return { analysis, cached: false };
   });

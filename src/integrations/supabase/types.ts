@@ -23,6 +23,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           addressee_id: string
           created_at?: string
@@ -58,15 +59,16 @@ export type Database = {
       }
       game_analyses: {
         Row: {
-          analysis: Json
+          analysis: NonNullable<Json>
           created_at: string
           game_id: string
           id: string
           mode: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          analysis: Json
+          analysis: NonNullable<Json>
           created_at?: string
           game_id: string
           id?: string
@@ -74,7 +76,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          analysis?: Json
+          analysis?: NonNullable<Json>
           created_at?: string
           game_id?: string
           id?: string
@@ -110,14 +112,15 @@ export type Database = {
           id: string
           mode: string
           move_seq: number
-          moves: Json
+          moves: NonNullable<Json>
           player_o: string | null
           player_x: string
-          state: Json
+          state: NonNullable<Json>
           status: string
           updated_at: string
           winner: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -129,10 +132,10 @@ export type Database = {
           id?: string
           mode: string
           move_seq?: number
-          moves?: Json
+          moves?: NonNullable<Json>
           player_o?: string | null
           player_x: string
-          state: Json
+          state: NonNullable<Json>
           status?: string
           updated_at?: string
           winner?: string | null
@@ -148,10 +151,10 @@ export type Database = {
           id?: string
           mode?: string
           move_seq?: number
-          moves?: Json
+          moves?: NonNullable<Json>
           player_o?: string | null
           player_x?: string
-          state?: Json
+          state?: NonNullable<Json>
           status?: string
           updated_at?: string
           winner?: string | null
@@ -186,6 +189,7 @@ export type Database = {
           mode: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           mode: string
@@ -211,6 +215,7 @@ export type Database = {
           last_seen: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           last_seen?: string
           user_id: string
@@ -236,6 +241,7 @@ export type Database = {
           id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           country?: string | null
           created_at?: string
@@ -258,6 +264,7 @@ export type Database = {
           tries: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day: string
@@ -292,6 +299,7 @@ export type Database = {
           user_id: string
           wins: number
         }
+        ComputedFields: never
         Insert: {
           draws?: number
           elo?: number
@@ -326,6 +334,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           role: string
@@ -344,7 +353,7 @@ export type Database = {
     }
     Functions: {
       accept_invite_link: { Args: { _username: string }; Returns: string }
-      admin_stats: { Args: never; Returns: Json }
+      admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       apply_elo_result: { Args: { _game_id: string }; Returns: Json }
       block_user: { Args: { _other: string }; Returns: undefined }
       can_watch_game: { Args: { _game_id: string }; Returns: boolean }
@@ -355,7 +364,7 @@ export type Database = {
       create_lobby: { Args: { _mode: string }; Returns: string }
       delete_friend_game: { Args: { _game_id: string }; Returns: undefined }
       find_or_create_match: { Args: { _mode: string }; Returns: string }
-      friend_activity: { Args: never; Returns: Json }
+      friend_activity: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: { Args: { _role: string }; Returns: boolean }
       initial_state: { Args: { _mode: string }; Returns: Json }
       is_blocked: { Args: { _a: string; _b: string }; Returns: boolean }
@@ -368,7 +377,10 @@ export type Database = {
           mode: string
         }[]
       }
-      presence_heartbeat: { Args: never; Returns: undefined }
+      presence_heartbeat: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       puzzle_day_scores: {
         Args: { _day: string }
         Returns: {
@@ -380,7 +392,7 @@ export type Database = {
         }[]
       }
       puzzle_streaks: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           best_streak: number
           country: string
