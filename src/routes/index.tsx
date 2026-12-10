@@ -18,7 +18,9 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:image", content: "https://utttplus.com/og-image.png" },
       { name: "twitter:image", content: "https://utttplus.com/og-image.png" },
+      { property: "og:url", content: "https://utttplus.com/" },
     ],
+    links: [{ rel: "canonical", href: "https://utttplus.com/" }],
   }),
   component: Index,
 });
