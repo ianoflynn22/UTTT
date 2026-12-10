@@ -16,7 +16,8 @@
 - [ ] Publish the site — awaiting your go-ahead (the publish card was declined)
 - [ ] Connect utttplus.com (secured by you; DNS records needed) — connect card shown
 - [x] Ad banners: footer banner site-wide + side rails beside the board (AdSense-ready; placeholders until the AdSense publisher + slot IDs are added)
-- [ ] Wordle-style ad method: header ad site-wide + once-per-session interstitial ad page with Continue button (placeholder until AdSense connects)
+- [x] AdSense review fixes: adsbygoogle.js loads site-wide from the root head; slots render nothing until slot IDs are set; custom full-screen ad page removed (AdSense policy risk; use Auto ads vignettes instead)
+- [ ] AdSense: turn on Google's consent message (Privacy & messaging, EEA/UK), request review, then add slot IDs as GOOGLE_ADSENSE_SLOT_HEADER/FOOTER/SIDE secrets
 
 - [x] Admin stats dashboard (/admin): signups, active players, games by mode — done, verified
 - [ ] Add player retention stats to dashboard
