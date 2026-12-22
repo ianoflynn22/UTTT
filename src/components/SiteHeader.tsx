@@ -51,6 +51,9 @@ export function SiteHeader() {
       <Link to="/leaderboard" className={link} activeProps={active}>
         Leaderboard
       </Link>
+      <Link to="/learn" className={link} activeProps={active}>
+        Learn
+      </Link>
       {user && isAdmin ? (
         <Link to="/admin" className={link} activeProps={active}>
           Stats

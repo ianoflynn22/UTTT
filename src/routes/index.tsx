@@ -21,6 +21,28 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "https://utttplus.com/" },
     ],
     links: [{ rel: "canonical", href: "https://utttplus.com/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": ["VideoGame", "WebApplication"],
+          name: "Ultimate Tic-Tac-Toe Plus (UTTT+)",
+          url: "https://utttplus.com/",
+          image: "https://utttplus.com/og-image.png",
+          description:
+            "Play Ultimate Tic-Tac-Toe, Tic-Tac-Toe Plus and Ultimate Plus online or against the computer, with a daily puzzle and rated online games.",
+          genre: ["Strategy", "Board game", "Puzzle"],
+          gamePlatform: "Web browser",
+          applicationCategory: "GameApplication",
+          operatingSystem: "Any",
+          playMode: ["SinglePlayer", "MultiPlayer"],
+          numberOfPlayers: { "@type": "QuantitativeValue", minValue: 1, maxValue: 2 },
+          offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+          author: { "@type": "Person", name: "Ian O Flynn" },
+        }),
+      },
+    ],
   }),
   validateSearch: (search: Record<string, unknown>): { mode?: Mode } =>
     typeof search["mode"] === "string" && search["mode"] in MODE_INFO ? { mode: search["mode"] as Mode } : {},
@@ -142,7 +164,8 @@ function Index() {
             UTTT+ adds the Plus modes, played on 4×4 boards, where any move can turn into a + that counts for both players. Play the
             computer on three levels, pass and play with a friend, or play online for a rating. New here? Read{" "}
             <Link to="/how-to-play" className="underline hover:text-foreground">how to play</Link>, then the{" "}
-            <Link to="/strategy" className="underline hover:text-foreground">strategy guide</Link>.
+            <Link to="/strategy" className="underline hover:text-foreground">strategy guide</Link>, or browse{" "}
+            <Link to="/learn" className="underline hover:text-foreground">all guides</Link>.
           </p>
         </section>
       </div>
