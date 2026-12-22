@@ -102,8 +102,8 @@ function History() {
             return (
               <div key={g.id} className="rounded-xl border bg-card">
                 <div className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                  <span className="font-mono text-[10px] uppercase text-muted-foreground sm:hidden">{MODE_INFO[g.mode as Mode]?.name}</span>
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="font-mono text-[10px] uppercase text-muted-foreground max-sm:basis-full sm:hidden">{MODE_INFO[g.mode as Mode]?.name}</span>
+                  <span className="min-w-32 flex-1 truncate">
                     {flag(opp?.country ?? null)} {opp?.username ?? "Player"}{" "}
                     <span className="hidden font-mono text-[10px] uppercase text-muted-foreground sm:inline">· {MODE_INFO[g.mode as Mode]?.name}</span>
                   </span>

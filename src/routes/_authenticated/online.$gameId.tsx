@@ -190,7 +190,7 @@ function OnlineGame() {
           <BoardView state={state} locked={locked} onPlay={(mv) => moveMut.mutate(mv)} />
         )}
 
-        <div className="mt-6 flex justify-center gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           {waiting && !game.createdByMe && null}
           {game.status === "active" && (
             <button
@@ -267,7 +267,7 @@ function LobbyShare({ onCancel }: { onCancel: () => void }) {
   const url = `${window.location.origin}/c/${encodeURIComponent(name)}`;
   const share = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: "Play me at UTTT+", text: `${name} challenges you to Ultimate Tic-Tac-Toe!`, url }); return; } catch { /* fall back to copy */ }
+      try { await navigator.share({ title: "Play me at UTTT+", text: `${name} challenges you to Ultimate Tic-Tac-Toe!`, url }); return; } catch (e) { if ((e as Error)?.name === "AbortError") return; }
     }
     await navigator.clipboard.writeText(url);
     setCopied(true);
@@ -352,7 +352,7 @@ function Replay({ game, winner }: { game: Awaited<ReturnType<typeof getGame>>; w
         <button className={btn} onClick={() => { setPlaying(false); setI(last); }} disabled={i === last} aria-label="Last move">⏭</button>
         <span className="font-mono text-xs text-muted-foreground">Move {i}/{last}</span>
       </div>
-      <p className="mt-1 text-center text-xs text-muted-foreground">Use ← → keys to step through moves</p>
+      <p className="mt-1 hidden text-center text-xs text-muted-foreground sm:block">Use ← → keys to step through moves</p>
       <BoardView state={view} locked onPlay={() => {}} hintBoard={view.over ? null : view.target} />
     </>
   );
@@ -372,7 +372,7 @@ function ShareMatch({ game, winner }: { game: NonNullable<Awaited<ReturnType<typ
   });
   const share = async () => {
     if (navigator.share) {
-      try { await navigator.share({ text }); return; } catch { /* cancelled, fall back to copy */ }
+      try { await navigator.share({ text }); return; } catch (e) { if ((e as Error)?.name === "AbortError") return; }
     }
     await navigator.clipboard.writeText(text);
     setCopied(true);

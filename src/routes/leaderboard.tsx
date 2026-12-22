@@ -39,7 +39,7 @@ function Leaderboard() {
     enabled: period === "week",
     queryFn: () => getWeeklyLeaderboard({ data: { mode } }),
   });
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["leaderboard", mode],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -95,6 +95,8 @@ function Leaderboard() {
       <div className="mt-5 overflow-hidden rounded-xl border bg-card">
         {isLoading ? (
           <p className="p-5 text-sm text-muted-foreground">Loading…</p>
+        ) : isError ? (
+          <p className="p-5 text-sm text-muted-foreground">Couldn't load the leaderboard. Check your connection and refresh.</p>
         ) : !data?.length ? (
           <p className="p-5 text-sm text-muted-foreground">No players yet — be the first!</p>
         ) : (
