@@ -1,4 +1,4 @@
-// Narration for the tutorials, using Kokoro: an open (Apache 2.0) voice that runs on the machine
+// The narration, using Kokoro: an open (Apache 2.0) voice that runs on the machine
 // itself, so there is no account, key or fee. The model (about 330 MB) downloads on first use.
 import { RATE } from "./sound";
 

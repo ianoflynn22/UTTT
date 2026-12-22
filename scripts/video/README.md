@@ -9,7 +9,7 @@ Makes one vertical video a day and sends it to Discord, ready to post.
 | Wednesday | `win-2`: forced win in 2 |
 | Friday | `win-3`: forced win in 3 |
 | Saturday | `game`: a full game, sped up |
-| Sunday | the next narrated tutorial |
+| Sunday | the next tutorial (the first three went out at launch) |
 
 **Make one yourself:** on GitHub, open Actions > Daily video > Run workflow and pick a video.
 On a computer with [Bun](https://bun.sh) and ffmpeg: `bun install`, then

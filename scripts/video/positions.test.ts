@@ -55,11 +55,11 @@ describe("puzzle videos", () => {
 });
 
 describe("schedule", () => {
-  it("runs each tutorial once on Sundays, then puzzles", () => {
+  it("runs the tutorials after the launch batch on Sundays, then puzzles", () => {
     expect(videoFor("2026-12-28")).toBe("win-1");
-    expect(videoFor("2027-01-03")).toBe("the-rule");
-    expect(videoFor("2027-02-21")).toBe("the-big-one");
-    expect(videoFor("2027-02-28")).toBe("win-2");
+    expect(videoFor("2027-01-03")).toBe("how-to-win");
+    expect(videoFor("2027-01-31")).toBe("give-one-up");
+    expect(videoFor("2027-02-07")).toBe("win-2");
     for (const d of days) expect(VIDEOS).toContain(videoFor(d));
   });
 });

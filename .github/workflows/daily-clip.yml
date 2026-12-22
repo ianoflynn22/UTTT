@@ -16,18 +16,18 @@ on:
           - trap
           - game
           - the-rule
+          - wild-cards
+          - the-big-one
           - how-to-win
           - free-move
           - look-first
           - the-centre
           - give-one-up
-          - wild-cards
-          - the-big-one
       date:
         description: Date as YYYY-MM-DD (blank means tomorrow). A new date gives a new puzzle.
         type: string
       silent:
-        description: Leave out the tutorial narration
+        description: Leave out the voiceover
         type: boolean
         default: false
 permissions:

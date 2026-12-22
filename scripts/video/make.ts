@@ -31,11 +31,11 @@ mkdirSync(o.out, { recursive: true });
 const file = join(o.out, `${date}-${video}.mp4`);
 const post =
   video === "trap"
-    ? await trapVideo(date, file)
+    ? await trapVideo(date, file, !o.silent)
     : video === "game"
-      ? await gameVideo(date, file)
+      ? await gameVideo(date, file, !o.silent)
       : video.startsWith("win-")
-        ? await winVideo(Number(video.slice(4)) as 1 | 2 | 3, date, file)
+        ? await winVideo(Number(video.slice(4)) as 1 | 2 | 3, date, file, !o.silent)
         : await tutorialVideo(video, file, !o.silent);
 
 console.log(
