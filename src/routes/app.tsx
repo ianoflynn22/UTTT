@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/app")({
-  staticData: { sitemap: true },
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "UTTT+ Mobile App — iPhone & Android (Coming Soon)" },
@@ -10,6 +10,8 @@ export const Route = createFileRoute("/app")({
       { property: "og:description", content: "Ultimate Tic-Tac-Toe on iPhone and Android, coming soon." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      // Thin "coming soon" page: keep it out of search until the store apps launch.
+      { name: "robots", content: "noindex, follow" },
     ],
     links: [{ rel: "canonical", href: "https://utttplus.com/app" }],
   }),

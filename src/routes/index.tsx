@@ -22,15 +22,18 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://utttplus.com/" }],
   }),
+  validateSearch: (search: Record<string, unknown>): { mode?: Mode } =>
+    typeof search["mode"] === "string" && search["mode"] in MODE_INFO ? { mode: search["mode"] as Mode } : {},
   component: Index,
 });
 
 type Opponent = "friend" | Difficulty;
 
 function Index() {
-  const [mode, setMode] = useState<Mode>("ultimate");
+  const initialMode = Route.useSearch().mode ?? "ultimate";
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [opponent, setOpponent] = useState<Opponent>("medium");
-  const [state, setState] = useState<GameState>(() => newGame("ultimate"));
+  const [state, setState] = useState<GameState>(() => newGame(initialMode));
   const [thinking, setThinking] = useState(false);
   const cpuTurn = opponent !== "friend" && state.current === "O" && !state.over;
 
@@ -126,6 +129,21 @@ function Index() {
         <section className="mx-auto mt-8 max-w-2xl rounded-xl border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
           <h2 className="mb-2 font-display text-base font-bold text-foreground">How to play · {MODE_INFO[mode].name}</h2>
           {MODE_INFO[mode].rules}
+        </section>
+
+        <section className="mx-auto mt-6 max-w-2xl space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="font-display text-base font-bold text-foreground">What is Ultimate Tic-Tac-Toe?</h2>
+          <p>
+            Ultimate Tic-Tac-Toe is nine tic-tac-toe boards inside one big board. Win a small board to claim its square on the big board,
+            and win three in a row on the big board to win the game. The twist: the cell you play in decides which small board your
+            opponent must play in next, so every move is also a choice about where to send them.
+          </p>
+          <p>
+            UTTT+ adds the Plus modes, played on 4×4 boards, where any move can turn into a + that counts for both players. Play the
+            computer on three levels, pass and play with a friend, or play online for a rating. New here? Read{" "}
+            <Link to="/how-to-play" className="underline hover:text-foreground">how to play</Link>, then the{" "}
+            <Link to="/strategy" className="underline hover:text-foreground">strategy guide</Link>.
+          </p>
         </section>
       </div>
       </GameAdLayout>
