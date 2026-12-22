@@ -14,8 +14,11 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as GlossaryRouteImport } from './routes/glossary'
 import { Route as HowToPlayRouteImport } from './routes/how-to-play'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
+import { Route as LearnRouteImport } from './routes/learn'
+import { Route as OpeningsRouteImport } from './routes/openings'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PuzzleRouteImport } from './routes/puzzle'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -25,6 +28,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TicTacToePlusRouteImport } from './routes/tic-tac-toe-plus'
 import { Route as UltimateTicTacToeRouteImport } from './routes/ultimate-tic-tac-toe'
 import { Route as UltimateTicTacToePlusRouteImport } from './routes/ultimate-tic-tac-toe-plus'
+import { Route as UltimateVsTicTacToeRouteImport } from './routes/ultimate-vs-tic-tac-toe'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
@@ -59,6 +63,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GlossaryRoute = GlossaryRouteImport.update({
+  id: '/glossary',
+  path: '/glossary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HowToPlayRoute = HowToPlayRouteImport.update({
   id: '/how-to-play',
   path: '/how-to-play',
@@ -67,6 +76,16 @@ const HowToPlayRoute = HowToPlayRouteImport.update({
 const LeaderboardRoute = LeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnRoute = LearnRouteImport.update({
+  id: '/learn',
+  path: '/learn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpeningsRoute = OpeningsRouteImport.update({
+  id: '/openings',
+  path: '/openings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -112,6 +131,11 @@ const UltimateTicTacToeRoute = UltimateTicTacToeRouteImport.update({
 const UltimateTicTacToePlusRoute = UltimateTicTacToePlusRouteImport.update({
   id: '/ultimate-tic-tac-toe-plus',
   path: '/ultimate-tic-tac-toe-plus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UltimateVsTicTacToeRoute = UltimateVsTicTacToeRouteImport.update({
+  id: '/ultimate-vs-tic-tac-toe',
+  path: '/ultimate-vs-tic-tac-toe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -168,8 +192,11 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/glossary': typeof GlossaryRoute
   '/how-to-play': typeof HowToPlayRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/learn': typeof LearnRoute
+  '/openings': typeof OpeningsRoute
   '/privacy': typeof PrivacyRoute
   '/puzzle': typeof PuzzleRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -179,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/tic-tac-toe-plus': typeof TicTacToePlusRoute
   '/ultimate-tic-tac-toe': typeof UltimateTicTacToeRoute
   '/ultimate-tic-tac-toe-plus': typeof UltimateTicTacToePlusRoute
+  '/ultimate-vs-tic-tac-toe': typeof UltimateVsTicTacToeRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/friends': typeof AuthenticatedFriendsRoute
   '/history': typeof AuthenticatedHistoryRoute
@@ -194,8 +222,11 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/glossary': typeof GlossaryRoute
   '/how-to-play': typeof HowToPlayRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/learn': typeof LearnRoute
+  '/openings': typeof OpeningsRoute
   '/privacy': typeof PrivacyRoute
   '/puzzle': typeof PuzzleRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -205,6 +236,7 @@ export interface FileRoutesByTo {
   '/tic-tac-toe-plus': typeof TicTacToePlusRoute
   '/ultimate-tic-tac-toe': typeof UltimateTicTacToeRoute
   '/ultimate-tic-tac-toe-plus': typeof UltimateTicTacToePlusRoute
+  '/ultimate-vs-tic-tac-toe': typeof UltimateVsTicTacToeRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/friends': typeof AuthenticatedFriendsRoute
   '/history': typeof AuthenticatedHistoryRoute
@@ -222,8 +254,11 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/glossary': typeof GlossaryRoute
   '/how-to-play': typeof HowToPlayRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/learn': typeof LearnRoute
+  '/openings': typeof OpeningsRoute
   '/privacy': typeof PrivacyRoute
   '/puzzle': typeof PuzzleRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -233,6 +268,7 @@ export interface FileRoutesById {
   '/tic-tac-toe-plus': typeof TicTacToePlusRoute
   '/ultimate-tic-tac-toe': typeof UltimateTicTacToeRoute
   '/ultimate-tic-tac-toe-plus': typeof UltimateTicTacToePlusRoute
+  '/ultimate-vs-tic-tac-toe': typeof UltimateVsTicTacToeRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/friends': typeof AuthenticatedFriendsRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
@@ -250,8 +286,11 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/auth'
+    | '/glossary'
     | '/how-to-play'
     | '/leaderboard'
+    | '/learn'
+    | '/openings'
     | '/privacy'
     | '/puzzle'
     | '/reset-password'
@@ -261,6 +300,7 @@ export interface FileRouteTypes {
     | '/tic-tac-toe-plus'
     | '/ultimate-tic-tac-toe'
     | '/ultimate-tic-tac-toe-plus'
+    | '/ultimate-vs-tic-tac-toe'
     | '/admin'
     | '/friends'
     | '/history'
@@ -276,8 +316,11 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/auth'
+    | '/glossary'
     | '/how-to-play'
     | '/leaderboard'
+    | '/learn'
+    | '/openings'
     | '/privacy'
     | '/puzzle'
     | '/reset-password'
@@ -287,6 +330,7 @@ export interface FileRouteTypes {
     | '/tic-tac-toe-plus'
     | '/ultimate-tic-tac-toe'
     | '/ultimate-tic-tac-toe-plus'
+    | '/ultimate-vs-tic-tac-toe'
     | '/admin'
     | '/friends'
     | '/history'
@@ -303,8 +347,11 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/auth'
+    | '/glossary'
     | '/how-to-play'
     | '/leaderboard'
+    | '/learn'
+    | '/openings'
     | '/privacy'
     | '/puzzle'
     | '/reset-password'
@@ -314,6 +361,7 @@ export interface FileRouteTypes {
     | '/tic-tac-toe-plus'
     | '/ultimate-tic-tac-toe'
     | '/ultimate-tic-tac-toe-plus'
+    | '/ultimate-vs-tic-tac-toe'
     | '/_authenticated/admin'
     | '/_authenticated/friends'
     | '/_authenticated/history'
@@ -331,8 +379,11 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
+  GlossaryRoute: typeof GlossaryRoute
   HowToPlayRoute: typeof HowToPlayRoute
   LeaderboardRoute: typeof LeaderboardRoute
+  LearnRoute: typeof LearnRoute
+  OpeningsRoute: typeof OpeningsRoute
   PrivacyRoute: typeof PrivacyRoute
   PuzzleRoute: typeof PuzzleRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -342,6 +393,7 @@ export interface RootRouteChildren {
   TicTacToePlusRoute: typeof TicTacToePlusRoute
   UltimateTicTacToeRoute: typeof UltimateTicTacToeRoute
   UltimateTicTacToePlusRoute: typeof UltimateTicTacToePlusRoute
+  UltimateVsTicTacToeRoute: typeof UltimateVsTicTacToeRoute
   CUsernameRoute: typeof CUsernameRoute
   PuzzleArchiveRoute: typeof PuzzleArchiveRoute
 }
@@ -383,6 +435,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/glossary': {
+      id: '/glossary'
+      path: '/glossary'
+      fullPath: '/glossary'
+      preLoaderRoute: typeof GlossaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/how-to-play': {
       id: '/how-to-play'
       path: '/how-to-play'
@@ -395,6 +454,20 @@ declare module '@tanstack/react-router' {
       path: '/leaderboard'
       fullPath: '/leaderboard'
       preLoaderRoute: typeof LeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn': {
+      id: '/learn'
+      path: '/learn'
+      fullPath: '/learn'
+      preLoaderRoute: typeof LearnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/openings': {
+      id: '/openings'
+      path: '/openings'
+      fullPath: '/openings'
+      preLoaderRoute: typeof OpeningsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -458,6 +531,13 @@ declare module '@tanstack/react-router' {
       path: '/ultimate-tic-tac-toe-plus'
       fullPath: '/ultimate-tic-tac-toe-plus'
       preLoaderRoute: typeof UltimateTicTacToePlusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ultimate-vs-tic-tac-toe': {
+      id: '/ultimate-vs-tic-tac-toe'
+      path: '/ultimate-vs-tic-tac-toe'
+      fullPath: '/ultimate-vs-tic-tac-toe'
+      preLoaderRoute: typeof UltimateVsTicTacToeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -555,8 +635,11 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
+  GlossaryRoute: GlossaryRoute,
   HowToPlayRoute: HowToPlayRoute,
   LeaderboardRoute: LeaderboardRoute,
+  LearnRoute: LearnRoute,
+  OpeningsRoute: OpeningsRoute,
   PrivacyRoute: PrivacyRoute,
   PuzzleRoute: PuzzleRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -566,6 +649,7 @@ const rootRouteChildren: RootRouteChildren = {
   TicTacToePlusRoute: TicTacToePlusRoute,
   UltimateTicTacToeRoute: UltimateTicTacToeRoute,
   UltimateTicTacToePlusRoute: UltimateTicTacToePlusRoute,
+  UltimateVsTicTacToeRoute: UltimateVsTicTacToeRoute,
   CUsernameRoute: CUsernameRoute,
   PuzzleArchiveRoute: PuzzleArchiveRoute,
 }
