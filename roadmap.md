@@ -19,6 +19,7 @@
 - [x] AdSense review fixes: adsbygoogle.js loads site-wide from the root head; slots render nothing until slot IDs are set; custom full-screen ad page removed (AdSense policy risk; use Auto ads vignettes instead)
 - [x] Content for AdSense "low value content" rejection (Dec 2026): longer how-to-play with FAQ, strategy guide, a page per mode, About page, homepage intro text; /app set to noindex until the store apps launch
 - [x] Learn hub (/learn) in the top menu, openings, glossary and "Ultimate vs regular" guides, VideoGame structured data on the homepage, og-image shrunk from 320 KB to 130 KB
+- [x] Daily puzzle page per day (/puzzle/YYYY-MM-DD, in sitemap, with solution spoiler), share result opens the phone share sheet and links to the day page, one consent prompt (Google consent mode via the AdSense message; site cookie banner removed, opt-out on /privacy)
 - [ ] AdSense: turn on Google's consent message (Privacy & messaging, EEA/UK), request review, then add slot IDs as GOOGLE_ADSENSE_SLOT_HEADER/FOOTER/SIDE secrets
 
 - [x] Admin stats dashboard (/admin): signups, active players, games by mode — done, verified

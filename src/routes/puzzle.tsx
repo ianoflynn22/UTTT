@@ -353,7 +353,7 @@ function shareText(day: string, moves: number, tries: number, hinted: boolean, f
         .join(""),
     )
     .join("\n");
-  return `UTTT+ Daily Puzzle ${day}\nSolved in ${moves} moves · ${tries} ${tries === 1 ? "try" : "tries"}${hinted ? " · hint used" : ""}\n${grid}\nhttps://utttplus.com/puzzle`;
+  return `UTTT+ Daily Puzzle ${day}\nSolved in ${moves} moves · ${tries} ${tries === 1 ? "try" : "tries"}${hinted ? " · hint used" : ""}\n${grid}\nhttps://utttplus.com/puzzle/${day}`;
 }
 
 function ShareResult({
@@ -385,6 +385,17 @@ function ShareResult({
   });
   const text = shareText(day, moves, tries, hinted, final);
   const copy = async () => {
+    // On phones, open the share sheet (WhatsApp, Messages, etc.); elsewhere, copy to the clipboard.
+    const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+    if (coarse && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        track("puzzle_share", { day, moves, method: "share_sheet" });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(text);
     } catch {

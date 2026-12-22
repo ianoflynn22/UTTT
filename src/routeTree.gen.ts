@@ -34,6 +34,7 @@ import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as CUsernameRouteImport } from './routes/c.$username'
+import { Route as PuzzleDateRouteImport } from './routes/puzzle_.$date'
 import { Route as PuzzleArchiveRouteImport } from './routes/puzzle_.archive'
 import { Route as AuthenticatedOnlineIndexRouteImport } from './routes/_authenticated/online.index'
 import { Route as AuthenticatedOnlineGameIdRouteImport } from './routes/_authenticated/online.$gameId'
@@ -163,6 +164,11 @@ const CUsernameRoute = CUsernameRouteImport.update({
   path: '/c/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PuzzleDateRoute = PuzzleDateRouteImport.update({
+  id: '/puzzle_/$date',
+  path: '/puzzle/$date',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PuzzleArchiveRoute = PuzzleArchiveRouteImport.update({
   id: '/puzzle_/archive',
   path: '/puzzle/archive',
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof AuthenticatedHistoryRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/c/$username': typeof CUsernameRoute
+  '/puzzle/$date': typeof PuzzleDateRoute
   '/puzzle/archive': typeof PuzzleArchiveRoute
   '/online/$gameId': typeof AuthenticatedOnlineGameIdRoute
   '/watch/$gameId': typeof AuthenticatedWatchGameIdRoute
@@ -242,6 +249,7 @@ export interface FileRoutesByTo {
   '/history': typeof AuthenticatedHistoryRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/c/$username': typeof CUsernameRoute
+  '/puzzle/$date': typeof PuzzleDateRoute
   '/puzzle/archive': typeof PuzzleArchiveRoute
   '/online/$gameId': typeof AuthenticatedOnlineGameIdRoute
   '/watch/$gameId': typeof AuthenticatedWatchGameIdRoute
@@ -274,6 +282,7 @@ export interface FileRoutesById {
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/c/$username': typeof CUsernameRoute
+  '/puzzle_/$date': typeof PuzzleDateRoute
   '/puzzle_/archive': typeof PuzzleArchiveRoute
   '/_authenticated/online/$gameId': typeof AuthenticatedOnlineGameIdRoute
   '/_authenticated/watch/$gameId': typeof AuthenticatedWatchGameIdRoute
@@ -306,6 +315,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/profile'
     | '/c/$username'
+    | '/puzzle/$date'
     | '/puzzle/archive'
     | '/online/$gameId'
     | '/watch/$gameId'
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/profile'
     | '/c/$username'
+    | '/puzzle/$date'
     | '/puzzle/archive'
     | '/online/$gameId'
     | '/watch/$gameId'
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/_authenticated/history'
     | '/_authenticated/profile'
     | '/c/$username'
+    | '/puzzle_/$date'
     | '/puzzle_/archive'
     | '/_authenticated/online/$gameId'
     | '/_authenticated/watch/$gameId'
@@ -395,6 +407,7 @@ export interface RootRouteChildren {
   UltimateTicTacToePlusRoute: typeof UltimateTicTacToePlusRoute
   UltimateVsTicTacToeRoute: typeof UltimateVsTicTacToeRoute
   CUsernameRoute: typeof CUsernameRoute
+  PuzzleDateRoute: typeof PuzzleDateRoute
   PuzzleArchiveRoute: typeof PuzzleArchiveRoute
 }
 
@@ -575,6 +588,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/puzzle_/$date': {
+      id: '/puzzle_/$date'
+      path: '/puzzle/$date'
+      fullPath: '/puzzle/$date'
+      preLoaderRoute: typeof PuzzleDateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/puzzle_/archive': {
       id: '/puzzle_/archive'
       path: '/puzzle/archive'
@@ -651,6 +671,7 @@ const rootRouteChildren: RootRouteChildren = {
   UltimateTicTacToePlusRoute: UltimateTicTacToePlusRoute,
   UltimateVsTicTacToeRoute: UltimateVsTicTacToeRoute,
   CUsernameRoute: CUsernameRoute,
+  PuzzleDateRoute: PuzzleDateRoute,
   PuzzleArchiveRoute: PuzzleArchiveRoute,
 }
 export const routeTree = rootRouteImport
