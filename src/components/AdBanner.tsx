@@ -28,7 +28,7 @@ function useAdConfig() {
 
 // The adsbygoogle.js script is loaded site-wide from the root head, so Google's
 // own consent message (Privacy & messaging in AdSense, required in the EEA/UK)
-// handles ad consent. Our CookieBanner only covers analytics. A slot renders
+// handles ad and analytics consent via Google consent mode (see CONSENT_DEFAULTS_SCRIPT). A slot renders
 // nothing until its slot ID is configured: empty "Advertisement" boxes make the
 // site look unfinished to AdSense reviewers.
 function AdFrame({

@@ -9,7 +9,7 @@
 - The installable phone app is a PWA: public/manifest.webmanifest, public/sw.js (pass-through) and icons registered in __root.tsx head.
 
 
-- Analytics only loads after cookie consent (CookieBanner); legal pages share LegalPage layout (GDPR requirement).
+- Consent uses Google consent mode: CONSENT_DEFAULTS_SCRIPT (src/lib/analytics.ts) runs first in <head>, denying ads/analytics storage in the EEA/UK/CH until Google's AdSense consent message (with consent mode for ads + analytics enabled in AdSense) updates it; there is no separate site cookie banner. /privacy has an analytics opt-out. Legal pages share LegalPage layout (GDPR requirement).
 - Username filter: public.username_is_blocked + profiles trigger is the gate; src/lib/username-filter.ts mirrors it for friendly UI errors.
 - Shared challenge links (/c/$username) go through accept_invite_link (definer: auto-friends) then challenge_friend, so existing challenge rules still apply.
 - Native store apps wrap the live site with Capacitor (capacitor.config.json server.url); builds happen locally in Xcode/Android Studio.

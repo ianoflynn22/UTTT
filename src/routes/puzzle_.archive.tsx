@@ -59,7 +59,7 @@ function ArchivePage() {
           const done = daily.includes(k) || typeof practice[k] === "number";
           return (
             <li key={k}>
-              <Link to="/puzzle" search={{ date: k }} className="flex items-center justify-between rounded-lg border bg-card px-4 py-3 hover:border-primary">
+              <Link to="/puzzle/$date" params={{ date: k }} className="flex items-center justify-between rounded-lg border bg-card px-4 py-3 hover:border-primary">
                 <span className="font-mono text-sm">{k}</span>
                 <span className={done ? "text-xs text-player-o" : "text-xs text-muted-foreground"}>
                   {done ? `Solved${typeof practice[k] === "number" ? ` · best ${practice[k]}` : ""}` : "Play"}

@@ -14,7 +14,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { FriendPresence } from "@/components/FriendPresence";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
-import { CookieBanner } from "@/components/CookieBanner";
+import { AnalyticsLoader } from "@/components/AnalyticsLoader";
+import { CONSENT_DEFAULTS_SCRIPT } from "@/lib/analytics";
 import { ADSENSE_CLIENT, AdFooterBanner, AdHeaderBanner } from "@/components/AdBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -126,6 +127,8 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Consent mode defaults must run before adsbygoogle.js and gtag.js. */}
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULTS_SCRIPT }} />
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('uttt-theme')==='light')document.documentElement.classList.add('light')}catch(e){}" }} />
       </head>
@@ -205,7 +208,7 @@ function RootComponent() {
         <FooterRow items={FOOTER_LINKS} />
       </div>
       </footer>
-      <CookieBanner />
+      <AnalyticsLoader />
     </QueryClientProvider>
   );
 }
