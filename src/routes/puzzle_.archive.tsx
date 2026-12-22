@@ -22,19 +22,23 @@ export const Route = createFileRoute("/puzzle_/archive")({
   component: ArchivePage,
 });
 
+function pastDays(): string[] {
+  const list: string[] = [];
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - 1);
+  while (dateKey(d) >= ARCHIVE_START) {
+    list.push(dateKey(d));
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+  return list;
+}
+
 function ArchivePage() {
-  const [days, setDays] = useState<string[]>([]);
+  // Built during render (not in an effect) so the server-rendered page lists every past puzzle for search engines.
+  const [days] = useState<string[]>(pastDays);
   const [daily, setDaily] = useState<string[]>([]);
   const [practice, setPractice] = useState<Record<string, number>>({});
   useEffect(() => {
-    const list: string[] = [];
-    const d = new Date();
-    d.setUTCDate(d.getUTCDate() - 1);
-    while (dateKey(d) >= ARCHIVE_START) {
-      list.push(dateKey(d));
-      d.setUTCDate(d.getUTCDate() - 1);
-    }
-    setDays(list);
     setDaily(JSON.parse(localStorage.getItem("uttt-puzzle-solved") || "[]"));
     setPractice(JSON.parse(localStorage.getItem(ARCHIVE) || "{}"));
   }, []);
@@ -44,7 +48,9 @@ function ArchivePage() {
       <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Archive</p>
       <h1 className="mt-2 font-display text-3xl font-bold">Past puzzles</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Replay any previous daily puzzle for practice. Only today's puzzle counts for streaks and leaderboards.{" "}
+        Every day UTTT+ posts a new Ultimate Tic-Tac-Toe position with a forced win of five or more moves against a computer
+        defender. Replay any previous daily puzzle for practice. Only today's puzzle counts for streaks and leaderboards. Stuck?
+        The <Link to="/strategy" className="underline hover:text-foreground">strategy guide</Link> explains forcing sequences.{" "}
         <Link to="/puzzle" className="underline hover:text-foreground">Today's puzzle</Link>
       </p>
       <ul className="mt-6 grid gap-2 sm:grid-cols-2">
