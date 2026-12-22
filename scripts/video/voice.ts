@@ -23,7 +23,7 @@ async function load(): Promise<Engine> {
 
 /** Spelling that makes the voice say names properly. */
 const spoken = (t: string) =>
-  t.replace(/utttplus\.com/gi, "U triple T plus dot com").replace(/tic-tac-toe/gi, "tic tac toe");
+  t.replace(/utttplus\.com/gi, "U T T T plus dot com").replace(/tic-tac-toe/gi, "tic tac toe");
 
 /** Trim silence at both ends so lines sit tight against the action. */
 function trim(a: Float32Array): Float32Array {
