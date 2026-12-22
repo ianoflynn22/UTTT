@@ -4,6 +4,8 @@ import { loadAudio, playSound, setAudio } from "@/lib/sound";
 import { Board, MarkIcon } from "./Board";
 import { think } from "./bot";
 import {
+  finishLesson,
+  lessonFor,
   LEVELS,
   MAX_STARS,
   mergeProgress,
@@ -40,8 +42,8 @@ export function App() {
   const [progress, setProgress] = useState<Progress>(() =>
     parseProgress(localStorage.getItem(SAVE_KEY)),
   );
-  const [setup, setSetup] = useState<Setup>({ mode: "ultimate", opponent: "easy" });
-  const [game, setGame] = useState<GameState>(() => newGame("ultimate"));
+  const [setup, setSetup] = useState<Setup>({ mode: MODES[0]!, opponent: "easy" });
+  const [game, setGame] = useState<GameState>(() => newGame(MODES[0]!));
   const [panel, setPanel] = useState<Panel>(null);
   const [round, setRound] = useState(0);
   const [confirmTap, setConfirmTap] = useState(false);
@@ -52,7 +54,8 @@ export function App() {
 
   const { mode, opponent } = setup;
   const botTurn = opponent !== "friend" && game.current === "O" && !game.over;
-  const coaching = !progress.coached && mode === "ultimate" && opponent !== "friend" && !game.over;
+  const lesson = lessonFor(mode);
+  const coaching = lesson && !progress.coached[lesson] && opponent !== "friend" && !game.over;
 
   useEffect(() => {
     connectSdk({
@@ -84,11 +87,15 @@ export function App() {
       if (next === game) return;
       const captured = next.completed[m.b] !== game.completed[m.b];
       const cheer = next.winner === "X" || (next.winner && opponent === "friend");
-      playSound(cheer ? "win" : captured || next.over ? "capture" : "move");
+      const wild = next.boards[m.b]![m.c] === "+";
+      playSound(cheer ? "win" : captured || wild || next.over ? "capture" : "move");
       setGame(next);
       if (!next.over) return;
-      let after = { ...progress, coached: progress.coached || mode === "ultimate" };
-      if (opponent !== "friend" && next.winner === "X") after = recordWin(after, mode, opponent);
+      let after = progress;
+      if (opponent !== "friend") {
+        after = finishLesson(after, lessonFor(mode));
+        if (next.winner === "X") after = recordWin(after, mode, opponent);
+      }
       const earned = totalStars(after) > totalStars(progress);
       setNewStar(earned);
       if (earned && opponent === "hard") celebrate();
@@ -138,7 +145,7 @@ export function App() {
     !game.over && movesMade(game) > 2 ? setPanel({ kind: "restart", next }) : start(next);
 
   const toggleMute = () => setProgress((p) => ({ ...p, muted: !p.muted }));
-  const skipTips = () => setProgress((p) => ({ ...p, coached: true }));
+  const skipTips = () => setProgress((p) => finishLesson(p, lesson));
   const challenge = game.winner === "X" ? nextChallenge(progress, mode) : null;
 
   return (
@@ -170,10 +177,10 @@ export function App() {
             {headline(game, opponent)}
           </h2>
           <p className={coaching ? "tip" : undefined}>
-            {coaching
-              ? coachTip(game)
-              : confirmTap
-                ? "Tap the square again to play it."
+            {confirmTap
+              ? "Tap the square again to play it."
+              : coaching
+                ? coachTip(game)
                 : hint(game)}{" "}
             {coaching && (
               <button type="button" className="link" onClick={skipTips}>

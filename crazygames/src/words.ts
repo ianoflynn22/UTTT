@@ -62,19 +62,37 @@ export function hint(s: GameState): string {
 
 /** Tips for a player's first game: they explain the move that just happened. */
 export function coachTip(s: GameState): string {
+  return s.ultimate ? boardsTip(s) : plusTip(s);
+}
+
+function plusTip(s: GameState): string {
+  const last = s.lastMove;
+  if (!last)
+    return "Get four in a row to beat the bot. Watch out: any move can turn into a wild +.";
+  const me = s.current === "X";
+  if (s.boards[last.b]![last.c] === "+")
+    return me
+      ? "The bot's move turned into a +. It counts for both of you, so use it in your line!"
+      : "Your move turned into a +! It counts for both of you, so the bot can use it too.";
+  return me ? "Four in a row wins. Every + counts as yours too." : "Now the bot picks a square.";
+}
+
+function boardsTip(s: GameState): string {
   const last = s.lastMove;
   if (!last) return "Pick any square. Your choice also decides where the bot plays next.";
   const me = s.current === "X";
   const t = sentTo(s);
-  const won = s.completed[last.b];
-  if (won === "X" && !me)
-    return "You won a small board! Win three of them in a row to win the game.";
+  if (s.completed[last.b] === "X" && !me)
+    return s.meta[last.b] === "+"
+      ? "You won a small board, and it turned into a +! It counts for both of you."
+      : `You won a small board! Win ${s.size === 3 ? "three" : "four"} in a row to win the game.`;
   if (t === null)
     return me
       ? "That board is finished, so you get a free move. Play anywhere."
       : "That board is finished, so the bot can play anywhere.";
-  const square = NAMES[last.c];
+  const square = placeName(last.c, s.size);
+  const spot = s.size === 3 ? `a ${square} square` : square;
   return me
-    ? `The bot chose a ${square} square, so you must play in the ${square} board.`
-    : `You chose a ${square} square, so the bot must play in the ${square} board.`;
+    ? `The bot chose ${spot}, so you must play in ${boardName(t, s.size)}.`
+    : `You chose ${spot}, so the bot must play in ${boardName(t, s.size)}.`;
 }
