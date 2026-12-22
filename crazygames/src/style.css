@@ -1,0 +1,515 @@
+/* Colours follow the website's dark theme (src/styles.css). */
+:root {
+  --bg: oklch(0.16 0.02 260);
+  --card: oklch(0.21 0.025 260);
+  --raised: oklch(0.27 0.03 260);
+  --cell: oklch(0.245 0.028 260);
+  --cell-open: oklch(0.32 0.038 260);
+  --line: oklch(0.34 0.03 260);
+  --text: oklch(0.96 0.01 90);
+  --soft: oklch(0.76 0.03 260);
+  --x: oklch(0.7 0.19 22);
+  --o: oklch(0.78 0.14 170);
+  --plus: oklch(0.84 0.16 85);
+  --ink: oklch(0.18 0.03 260);
+  --display: "Space Grotesk", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  /* 0.8rem is the smallest text, so 14px here keeps everything above CrazyGames' 11px floor. */
+  font-size: clamp(14px, 2.2vmin, 21px);
+  background: var(--bg);
+}
+
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--text);
+  font:
+    500 1rem/1.4 "DM Sans",
+    system-ui,
+    sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Layout: board beside the controls, or stacked on tall screens ---------- */
+
+.app {
+  --gap: 1.1rem;
+  --panel: clamp(17rem, 27vw, 19rem);
+  --pt: max(var(--gap), env(safe-area-inset-top));
+  --pb: max(var(--gap), env(safe-area-inset-bottom));
+  --pl: max(var(--gap), env(safe-area-inset-left));
+  --pr: max(var(--gap), env(safe-area-inset-right));
+  height: 100dvh;
+  padding: var(--pt) var(--pr) var(--pb) var(--pl);
+  display: grid;
+  justify-content: center;
+  align-content: center;
+  column-gap: calc(var(--gap) * 1.6);
+  grid-template-columns:
+    min(
+      100dvh - var(--pt) - var(--pb),
+      100vw - var(--pl) - var(--pr) - var(--panel) - var(--gap) * 1.6
+    )
+    var(--panel);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "board top" "board status" "board controls";
+}
+
+.top {
+  grid-area: top;
+}
+.status {
+  grid-area: status;
+  align-self: center;
+}
+.controls {
+  grid-area: controls;
+}
+.arena {
+  grid-area: board;
+  container-type: inline-size;
+  aspect-ratio: 1;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .app {
+    --gap: 0.8rem;
+    /* Everything except the board needs about 21rem of height. */
+    --side: min(100vw - var(--pl) - var(--pr), 100dvh - var(--pt) - var(--pb) - 21rem);
+    grid-template-columns: var(--side);
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas: "top" "status" "board" "controls";
+    row-gap: var(--gap);
+  }
+}
+
+/* ---------- Title, status ---------- */
+
+.top {
+  display: grid;
+  gap: 0.7rem;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1 {
+  font-size: 1.3rem;
+}
+h1 span {
+  color: var(--plus);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.total {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-right: auto;
+  font-weight: 700;
+}
+.icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.7rem;
+  background: var(--raised);
+  font: 700 1.1rem var(--display);
+}
+.sound {
+  width: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.status h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.7rem;
+}
+.status h2 .mark {
+  width: 1.9rem;
+  flex: none;
+}
+.status p {
+  margin-top: 0.4rem;
+  color: var(--soft);
+  min-height: 2.8em;
+}
+.status .tip {
+  color: var(--text);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .top {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  h1 {
+    font-size: 1.2rem;
+  }
+  .status h2 {
+    font-size: 1.4rem;
+  }
+  .status p {
+    margin-top: 0.2rem;
+  }
+}
+
+/* ---------- Controls ---------- */
+
+.controls {
+  display: grid;
+  gap: 0.7rem;
+}
+.modes,
+.opponents {
+  display: grid;
+  gap: 0.35rem;
+}
+.opponents {
+  grid-template-columns: 1fr 1fr;
+}
+.modes button,
+.opponents button {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--card);
+  color: var(--soft);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.modes button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modes button[aria-pressed="true"],
+.opponents button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--plus);
+}
+.primary {
+  min-height: 2.8rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 0.8rem;
+  background: var(--plus);
+  color: var(--ink);
+  font: 700 1.05rem var(--display);
+}
+.link {
+  padding: 0.2rem 0;
+  color: var(--plus);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The smallest CrazyGames frames are about 450px tall. */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .app {
+    --gap: 0.8rem;
+  }
+  .top,
+  .controls {
+    gap: 0.45rem;
+  }
+  .status h2 {
+    font-size: 1.45rem;
+  }
+  .status p {
+    margin-top: 0.2rem;
+  }
+}
+
+@media (hover: hover) {
+  .icon:hover,
+  .modes button:hover,
+  .opponents button:hover {
+    background: var(--line);
+    color: var(--text);
+  }
+  .primary:hover {
+    background: color-mix(in oklab, var(--plus), white 25%);
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .modes,
+  .opponents {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .modes button,
+  .opponents button {
+    padding: 0.35rem 0.2rem;
+    font-size: 0.82rem;
+    line-height: 1.15;
+  }
+  .modes button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+}
+
+.star {
+  width: 1.15rem;
+  fill: var(--line);
+}
+.star[data-on] {
+  fill: var(--plus);
+}
+.stars {
+  display: inline-flex;
+  gap: 0.1rem;
+}
+.stars .star {
+  width: 0.95rem;
+}
+
+/* ---------- Board ---------- */
+
+.board {
+  --turn: var(--line);
+  width: 100cqw;
+  height: 100cqw;
+  display: grid;
+  gap: calc(100cqw / var(--across) * 0.13);
+  grid-template: repeat(var(--size), minmax(0, 1fr)) / repeat(var(--size), minmax(0, 1fr));
+}
+.board.single {
+  grid-template: 1fr / 1fr;
+}
+.board[data-turn="X"] {
+  --turn: var(--x);
+}
+.board[data-turn="O"] {
+  --turn: var(--o);
+}
+
+.small {
+  position: relative;
+  display: grid;
+  grid-template: repeat(var(--size), minmax(0, 1fr)) / repeat(var(--size), minmax(0, 1fr));
+  gap: calc(100cqw / var(--across) * 0.05);
+  padding: calc(100cqw / var(--across) * 0.1);
+  border-radius: calc(100cqw / var(--across) * 0.24);
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow 0.2s;
+}
+.single .small {
+  padding: 1.6cqw;
+  gap: 1.4cqw;
+  border-radius: 3cqw;
+}
+.ultimate .small[data-sent] {
+  box-shadow: 0 0 0 3px var(--turn);
+}
+.small[data-destination]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: 2;
+  border: 3px dashed var(--text);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border-radius: calc(100cqw / var(--across) * 0.13);
+  background: var(--cell);
+  transition: background 0.15s;
+}
+.cell[aria-disabled="true"] {
+  cursor: default;
+}
+.small[data-open] .cell {
+  background: var(--cell-open);
+}
+.cell:focus-visible {
+  z-index: 1;
+  outline-offset: -1px;
+}
+.small .cell[data-last] {
+  background: color-mix(in oklab, var(--cell-open), white 16%);
+}
+.small .cell[data-line] {
+  background: color-mix(in oklab, var(--cell), var(--plus) 38%);
+}
+@media (hover: hover) {
+  .small .cell[aria-disabled="false"]:hover {
+    background: color-mix(in oklab, var(--cell-open), var(--turn) 45%);
+  }
+}
+
+.mark {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+.mark-X {
+  color: var(--x);
+}
+.mark-O {
+  color: var(--o);
+}
+.mark-plus {
+  color: var(--plus);
+}
+.cell .mark {
+  animation: pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.capture {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--card), transparent 14%);
+  color: var(--soft);
+  font: 700 max(0.8rem, calc(100cqw / var(--across) * 0.55)) var(--display);
+  animation: pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.capture .mark {
+  width: 88%;
+}
+.small[data-winner] {
+  box-shadow: 0 0 0 4px var(--plus);
+}
+.small[data-winner] .capture {
+  background: color-mix(in oklab, var(--card), var(--plus) 22%);
+}
+
+.cell .mark-ghost {
+  opacity: 0.55;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+
+/* ---------- Dialogs ---------- */
+
+.overlay,
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+.overlay {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in oklab, var(--bg), transparent 30%);
+}
+/* Blocks clicks while CrazyGames decides on an ad, and hides the game behind one that plays. */
+.veil {
+  z-index: 20;
+}
+.veil[data-ad="playing"] {
+  background: var(--bg);
+}
+.dialog {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  width: min(26rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1.6rem;
+  border-radius: 1.2rem;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--line);
+  text-align: center;
+  animation: pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.dialog h2 {
+  font-size: 1.8rem;
+}
+.dialog p {
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.dialog > .mark {
+  width: 4.5rem;
+  margin-bottom: -0.6rem;
+}
+.dialog .stars .star {
+  width: 1.8rem;
+}
+.dialog .stars[data-big] .star[data-on] {
+  animation: pop 0.45s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.dialog > button:not(.link) {
+  width: 100%;
+  min-height: 2.8rem;
+  border-radius: 0.8rem;
+}
+.dialog > button:not(.link, .primary) {
+  background: var(--raised);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
