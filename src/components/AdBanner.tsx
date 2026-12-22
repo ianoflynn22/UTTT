@@ -96,14 +96,16 @@ export function GameAdLayout({ children }: { children: ReactNode }) {
   const { data } = useAdConfig();
   if (!data?.slotSide) return <>{children}</>;
   return (
-    <div className="mx-auto flex w-full max-w-6xl justify-center gap-4">
-      <aside className="hidden w-40 shrink-0 xl:block">
+    // Side rails only on very wide screens, with enough space that each rail sits at least ~150px from
+    // the board (AdSense guidance for games, to avoid accidental clicks).
+    <div className="mx-auto flex w-full max-w-[1400px] justify-center gap-16">
+      <aside className="hidden w-40 shrink-0 2xl:block">
         <div className="sticky top-24">
           <AdFrame slotKey="side" ratioClass="h-[600px] w-full" />
         </div>
       </aside>
       <div className="min-w-0 max-w-5xl flex-1">{children}</div>
-      <aside className="hidden w-40 shrink-0 xl:block">
+      <aside className="hidden w-40 shrink-0 2xl:block">
         <div className="sticky top-24">
           <AdFrame slotKey="side" ratioClass="h-[600px] w-full" />
         </div>

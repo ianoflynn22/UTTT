@@ -11,6 +11,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — Ultimate Tic-Tac-Toe Plus" },
+      { name: "robots", content: "noindex, follow" },
       { name: "description", content: "Sign in or create an account to get a rating and play online." },
       { property: "og:title", content: "Sign in — Ultimate Tic-Tac-Toe Plus" },
       { property: "og:description", content: "Create an account to track your Elo in every mode." },
