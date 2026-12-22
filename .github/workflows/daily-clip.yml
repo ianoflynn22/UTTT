@@ -1,25 +1,61 @@
-name: Daily puzzle clip
+name: Daily video
 on:
   schedule:
-    - cron: "5 0 * * *" # 00:05 UTC, just after the new puzzle
-  workflow_dispatch: {}
+    - cron: "23 9 * * *" # makes tomorrow's video, so a late GitHub run never matters
+  workflow_dispatch:
+    inputs:
+      video:
+        description: Which video to make
+        type: choice
+        default: scheduled
+        options:
+          - scheduled
+          - win-1
+          - win-2
+          - win-3
+          - trap
+          - game
+          - the-rule
+          - wild-cards
+          - the-big-one
+          - how-to-win
+          - free-move
+          - look-first
+          - the-centre
+          - give-one-up
+      date:
+        description: Date as YYYY-MM-DD (blank means tomorrow). A new date gives a new puzzle.
+        type: string
+      silent:
+        description: Leave out the voiceover
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
-  clip:
+  video:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: scripts/video
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
-      - run: pip install pillow requests edge-tts
-      - name: Render and post
+      - run: bun install --frozen-lockfile
+      - name: Make and send
         env:
+          VIDEO: ${{ inputs.video }}
+          DATE: ${{ inputs.date }}
+          SILENT: ${{ inputs.silent && '--silent' || '' }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: bun scripts/tiktok/data.ts > clip.json && python3 scripts/tiktok/render.py clip.mp4 < clip.json
+          NEXTCLOUD_URL: ${{ secrets.NEXTCLOUD_URL }}
+          NEXTCLOUD_USER: ${{ secrets.NEXTCLOUD_USER }}
+          NEXTCLOUD_APP_PASSWORD: ${{ secrets.NEXTCLOUD_APP_PASSWORD }}
+        run: bun make.ts --video "${VIDEO:-scheduled}" --date "$DATE" $SILENT --post
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: daily-clip
-          path: clip.mp4
-          retention-days: 7
+          name: video
+          path: scripts/video/out/*.mp4
+          retention-days: 14

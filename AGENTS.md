@@ -19,3 +19,4 @@
 - Blocking is a friendships row with status blocked (requester = blocker), created via block_user; is_blocked guards requests, invite links and lobbies.
 - Friend games (games.created_by set: challenges, rematches, share links) are unrated; apply_elo_result skips them. Only matchmaking games (created_by NULL) change Elo.
 - Friend presence uses a visible-tab heartbeat with 90-second expiry; friend_activity and watch_friend_game enforce accepted friendships and both players’ block checks in SQL, without widening games SELECT access. Spectators poll read-only snapshots and cannot make moves.
+- Social videos live in scripts/video with their own package.json, so nothing there ships with the site. They import src/lib/game.ts for every move, puzzles are proved by search (positions.ts, `bun test`), and .github/workflows/daily-clip.yml makes and sends one a day.
