@@ -22,6 +22,19 @@ const run = async (cmd: string, args: string[]) => {
   if (code !== 0) throw new Error(`${cmd} failed (${code})`);
 };
 
+/** Measured loudness of a sound file, in LUFS. */
+async function loudness(file: string): Promise<number> {
+  const p = spawn("ffmpeg", ["-hide_banner", "-i", file, "-af", "ebur128", "-f", "null", "-"], {
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let log = "";
+  p.stderr.on("data", (d) => (log += d));
+  await once(p, "close");
+  const found = [...log.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].at(-1);
+  if (!found) throw new Error("Could not measure the loudness");
+  return Number(found[1]);
+}
+
 export class Reel {
   private frames = 0;
   private cues: Cue[] = [];
@@ -234,7 +247,9 @@ export class Reel {
     if (code !== 0) throw new Error("ffmpeg failed while encoding");
     const wav = join(this.dir, "sound.wav");
     writeFileSync(wav, mixdown(this.cues, this.time));
-    // -14 LUFS is what TikTok, YouTube and Instagram play at.
+    // One fixed volume change to about -14 LUFS, the level TikTok plays at. Riding the volume up
+    // and down instead would lift the hiss between words.
+    const gain = Math.min(20, -14 - (await loudness(wav)));
     await run("ffmpeg", [
       "-y",
       "-loglevel",
@@ -246,7 +261,7 @@ export class Reel {
       "-c:v",
       "copy",
       "-af",
-      "loudnorm=I=-14:TP=-1.5:LRA=11",
+      `volume=${gain.toFixed(1)}dB,alimiter=limit=0.84:level=false`,
       "-ar",
       "48000",
       "-ac",
@@ -254,7 +269,7 @@ export class Reel {
       "-c:a",
       "aac",
       "-b:a",
-      "160k",
+      "192k",
       "-movflags",
       "+faststart",
       out,

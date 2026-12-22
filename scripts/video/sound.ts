@@ -82,6 +82,9 @@ export function mixdown(cues: Cue[], seconds: number): Buffer {
     const start = Math.round(c.at * RATE);
     for (let i = 0; i < c.pcm.length && start + i < n; i++) out[start + i]! += c.pcm[i]! * c.gain;
   }
+  // Turn the whole mix down if it would clip, so nothing distorts.
+  const peak = out.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+  const level = peak > 0.95 ? 0.95 / peak : 1;
   const wav = Buffer.alloc(44 + n * 2);
   wav.write("RIFF", 0);
   wav.writeUInt32LE(36 + n * 2, 4);
@@ -95,6 +98,6 @@ export function mixdown(cues: Cue[], seconds: number): Buffer {
   wav.writeUInt16LE(16, 34);
   wav.write("data", 36);
   wav.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(Math.tanh(out[i]!) * 32000), 44 + i * 2);
+  for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(out[i]! * level * 32767), 44 + i * 2);
   return wav;
 }
