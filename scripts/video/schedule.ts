@@ -1,4 +1,4 @@
-// Which video goes out on which day. Weeks start on Monday; the first week began 2026-12-28.
+// Which video goes out on which day. Weeks start on Monday; the first week began 2026-12-21.
 import { TUTORIALS } from "./tutorials";
 
 export const VIDEOS = ["win-1", "win-2", "win-3", "trap", "game", ...TUTORIALS.map((t) => t.id)];
@@ -6,7 +6,9 @@ export const VIDEOS = ["win-1", "win-2", "win-3", "trap", "game", ...TUTORIALS.m
 const WEEK = ["win-1", "trap", "win-2", "trap", "win-3", "game"];
 /** Posted together when the account launched, so Sundays carry on from the next tutorial. */
 const LAUNCH_TUTORIALS = 3;
-const START = Date.UTC(2026, 11, 28);
+const START = Date.UTC(2026, 11, 21);
+/** The launch batch covers every day before this one. */
+export const DAILY_FROM = "2026-12-26";
 const DAY = 86_400_000;
 
 export function videoFor(date: string): string {

@@ -42,12 +42,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - name: Install ffmpeg # GitHub's package mirror sometimes hangs, so give up and retry
-        run: |
-          for try in 1 2 3; do
-            sudo timeout 150 sh -c 'apt-get update && apt-get install -y ffmpeg' && exit 0
-          done
-          exit 1
       - run: bun install --frozen-lockfile
       - name: Make and send
         env:

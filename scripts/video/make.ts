@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { toDiscord, toNextcloud } from "./deliver";
 import { gameVideo, trapVideo, winVideo } from "./formats";
-import { VIDEOS, videoFor } from "./schedule";
+import { DAILY_FROM, VIDEOS, videoFor } from "./schedule";
 import { tutorialVideo } from "./tutorials";
 
 const { values: o } = parseArgs({
@@ -23,6 +23,10 @@ const { values: o } = parseArgs({
 });
 
 const date = o.date || new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+if (!o.date && (!o.video || o.video === "scheduled") && date < DAILY_FROM) {
+  console.log(`Nothing to make: the launch batch covers ${date}`);
+  process.exit(0);
+}
 const video = o.video && o.video !== "scheduled" ? o.video : videoFor(date);
 if (!VIDEOS.includes(video))
   throw new Error(`Unknown video "${video}". Choose from: ${VIDEOS.join(", ")}`);

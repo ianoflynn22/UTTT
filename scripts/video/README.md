@@ -12,7 +12,7 @@ Makes one vertical video a day and sends it to Discord, ready to post.
 | Sunday | the next tutorial (the first three went out at launch) |
 
 **Make one yourself:** on GitHub, open Actions > Daily video > Run workflow and pick a video.
-On a computer with [Bun](https://bun.sh) and ffmpeg: `bun install`, then
+On a computer with [Bun](https://bun.sh): `bun install`, then
 `bun make.ts --video trap --date 2027-01-05`. The file lands in `out/`.
 
 **Where they go** is set by repository secrets. Leave one out to turn that destination off.

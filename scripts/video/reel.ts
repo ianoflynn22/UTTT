@@ -1,4 +1,5 @@
 // A Reel is one video being recorded: call its methods in order and it writes the frames.
+import { path as FFMPEG } from "@ffmpeg-installer/ffmpeg";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -25,7 +26,7 @@ const run = async (cmd: string, args: string[]) => {
 
 /** Measured loudness of a sound file, in LUFS. */
 async function loudness(file: string): Promise<number> {
-  const p = spawn("ffmpeg", ["-hide_banner", "-i", file, "-af", "ebur128", "-f", "null", "-"], {
+  const p = spawn(FFMPEG, ["-hide_banner", "-i", file, "-af", "ebur128", "-f", "null", "-"], {
     stdio: ["ignore", "ignore", "pipe"],
   });
   let log = "";
@@ -68,7 +69,7 @@ export class Reel {
       clock: 0,
     };
     this.ff = spawn(
-      "ffmpeg",
+      FFMPEG,
       [
         "-y",
         "-loglevel",
@@ -260,7 +261,7 @@ export class Reel {
     // One fixed volume change to about -14 LUFS, the level TikTok plays at. Riding the volume up
     // and down instead would lift the hiss between words.
     const gain = Math.min(20, -14 - (await loudness(wav)));
-    await run("ffmpeg", [
+    await run(FFMPEG, [
       "-y",
       "-loglevel",
       "error",
