@@ -64,11 +64,11 @@ function Profile() {
       <form onSubmit={save} className="mt-6 grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="grid gap-1 text-sm">
           <span className="font-mono text-xs uppercase text-muted-foreground">Username</span>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} className="rounded-md border bg-background px-3 py-2" />
+          <input value={username} onChange={(e) => setUsername(e.target.value)} className="min-w-0 text-base sm:text-sm rounded-md border bg-background px-3 py-2" />
         </label>
         <label className="grid gap-1 text-sm">
           <span className="font-mono text-xs uppercase text-muted-foreground">Country</span>
-          <select value={country} onChange={(e) => setCountry(e.target.value)} className="rounded-md border bg-background px-3 py-2">
+          <select value={country} onChange={(e) => setCountry(e.target.value)} className="w-full min-w-0 text-base sm:text-sm rounded-md border bg-background px-3 py-2">
             <option value="">—</option>
             {countryList().map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}
           </select>

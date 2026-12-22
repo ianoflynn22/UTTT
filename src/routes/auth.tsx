@@ -22,6 +22,10 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+/** Google blocks its sign-in inside the browsers built into social apps. */
+const isInAppBrowser = (ua: string) =>
+  /TikTok|musical_ly|BytedanceWebview|Bytedance|Instagram|FBAN|FBAV|Snapchat/i.test(ua);
+
 const input = "w-full rounded-md border bg-background px-3 py-2";
 
 function AuthPage() {
@@ -35,6 +39,8 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [canResend, setCanResend] = useState(false);
   const [resendWait, setResendWait] = useState(0);
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(isInAppBrowser(navigator.userAgent)), []);
   useEffect(() => {
     if (resendWait <= 0) return;
     const t = setTimeout(() => setResendWait((s) => s - 1), 1000);
@@ -121,6 +127,12 @@ function AuthPage() {
 
       {mode !== "forgot" && (
         <div className="mt-6 grid gap-2">
+          {inApp && (
+            <p className="rounded-md border bg-card p-3 text-sm text-muted-foreground">
+              Google sign-in doesn't work inside this app's browser. Open utttplus.com in Safari or Chrome to use it, or sign up with
+              your email below.
+            </p>
+          )}
           <button onClick={() => social("google")} className="rounded-md border bg-card py-2 font-medium hover:bg-accent">Continue with Google</button>
           <button onClick={() => social("apple")} className="rounded-md border bg-card py-2 font-medium hover:bg-accent">Continue with Apple</button>
           <div className="my-2 text-center font-mono text-xs uppercase text-muted-foreground">or</div>

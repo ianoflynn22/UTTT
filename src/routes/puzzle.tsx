@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { applyMove, isLegal, type GameState, type Move } from "@/lib/game";
 import { dailyPuzzle, dateKey, defenderReply, hintMove, type DailyPuzzle } from "@/lib/puzzle";
 import { BoardView, markClass } from "@/components/GameBoard";
@@ -63,12 +63,17 @@ function PuzzlePage() {
   const submit = useServerFn(submitPuzzleSolve);
   const { date } = Route.useSearch();
   const [archive, setArchive] = useState(false);
+  // Pending bot reply or reset; cancelled when the page switches to another puzzle.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     const today = dateKey();
     const isPast = !!date && date < today && date >= ARCHIVE_START;
     setArchive(isPast);
     const k = isPast ? date! : today;
+    clearTimeout(timer.current);
+    setReplying(false);
+    setHint(null);
     setKey(k);
     setResult(null);
     setHinted(false);
@@ -101,6 +106,7 @@ function PuzzlePage() {
       d.setUTCDate(d.getUTCDate() - 1);
     }
     setStreak(s);
+    return () => clearTimeout(timer.current);
   }, [date]);
 
   const puzzle = useMemo(() => (key ? dailyPuzzle(key) : null), [key]);
@@ -163,7 +169,7 @@ function PuzzlePage() {
       if (n.winner !== side) {
         setResult("wrong");
         setTries((t) => t + 1);
-        setTimeout(reset, 1400);
+        timer.current = setTimeout(reset, 1400);
         return;
       }
       setResult("solved");
@@ -203,7 +209,7 @@ function PuzzlePage() {
       return;
     }
     setReplying(true);
-    setTimeout(() => {
+    timer.current = setTimeout(() => {
       const r = defenderReply(n, nextMine.length - 1);
       const k = applyMove(n, r);
       setState(k);
@@ -212,7 +218,7 @@ function PuzzlePage() {
       if (k.over) {
         setResult("wrong");
         setTries((t) => t + 1);
-        setTimeout(reset, 1400);
+        timer.current = setTimeout(reset, 1400);
       }
     }, 500);
   };
@@ -245,7 +251,9 @@ function PuzzlePage() {
         </p>
         <p className="mt-3 min-h-7 font-display text-lg font-bold" aria-live="polite">
           {solved
-            ? `Solved in ${lastScore ?? puzzle.attackerMoves} of your moves.`
+            ? lastScore ?? best
+              ? `Solved in ${lastScore ?? best} of your moves.`
+              : "Solved!"
             : result === "wrong"
               ? "The Bot held on — try again."
               : replying
@@ -289,15 +297,15 @@ function PuzzlePage() {
             </div>
             <div className="mb-3 flex flex-wrap items-center justify-center gap-3 text-sm">
               <span className="font-mono text-muted-foreground">
-                Par {puzzle.attackerMoves} · Your best {best ?? lastScore ?? puzzle.attackerMoves}
+                Par {puzzle.attackerMoves} · Your best {best ?? lastScore ?? "–"}
               </span>
               <button onClick={retry} className="rounded-full border border-primary px-4 py-1.5 font-bold text-primary">
                 Try to beat it
               </button>
               <ShareResult
                 day={key}
-                moves={lastScore ?? puzzle.attackerMoves}
-                tries={tries + 1}
+                moves={lastScore ?? best}
+                tries={lastScore === null ? null : tries + 1}
                 hinted={hinted}
                 final={frames[frames.length - 1]!}
                 puzzle={puzzle}
@@ -342,7 +350,7 @@ function PuzzlePage() {
   );
 }
 
-function shareText(day: string, moves: number, tries: number, hinted: boolean, final: GameState) {
+function shareText(day: string, moves: number | null, tries: number | null, hinted: boolean, final: GameState) {
   const grid = [0, 1, 2]
     .map((r) =>
       [0, 1, 2]
@@ -353,7 +361,7 @@ function shareText(day: string, moves: number, tries: number, hinted: boolean, f
         .join(""),
     )
     .join("\n");
-  return `UTTT+ Daily Puzzle ${day}\nSolved in ${moves} moves · ${tries} ${tries === 1 ? "try" : "tries"}${hinted ? " · hint used" : ""}\n${grid}\nhttps://utttplus.com/puzzle/${day}`;
+  return `UTTT+ Daily Puzzle ${day}\nSolved${moves === null ? "" : ` in ${moves} moves`}${tries === null ? "" : ` · ${tries} ${tries === 1 ? "try" : "tries"}`}${hinted ? " · hint used" : ""}\n${grid}\nhttps://utttplus.com/puzzle/${day}`;
 }
 
 function ShareResult({
@@ -365,8 +373,8 @@ function ShareResult({
   puzzle,
 }: {
   day: string;
-  moves: number;
-  tries: number;
+  moves: number | null;
+  tries: number | null;
   hinted: boolean;
   final: GameState;
   puzzle?: DailyPuzzle | null;
@@ -390,7 +398,7 @@ function ShareResult({
     if (coarse && typeof navigator.share === "function") {
       try {
         await navigator.share({ text });
-        track("puzzle_share", { day, moves, method: "share_sheet" });
+        track("puzzle_share", { day, moves: moves ?? undefined, method: "share_sheet" });
         return;
       } catch (e) {
         if ((e as Error)?.name === "AbortError") return;
@@ -407,7 +415,7 @@ function ShareResult({
       ta.remove();
     }
     setCopied(true);
-    track("puzzle_share", { day, moves });
+    track("puzzle_share", { day, moves: moves ?? undefined });
     setTimeout(() => setCopied(false), 2000);
   };
   return (

@@ -119,6 +119,14 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  /* Quick taps on the board must not trigger the browser's double-tap zoom. */
+  button,
+  a,
+  select,
+  label {
+    touch-action: manipulation;
+  }
 }
 
 html.light {

@@ -13,7 +13,7 @@
 - Username filter: public.username_is_blocked + profiles trigger is the gate; src/lib/username-filter.ts mirrors it for friendly UI errors.
 - Shared challenge links (/c/$username) go through accept_invite_link (definer: auto-friends) then challenge_friend, so existing challenge rules still apply.
 - Native store apps wrap the live site with Capacitor (capacitor.config.json server.url); builds happen locally in Xcode/Android Studio.
-- Shared game links: host creates an open lobby (games row 'waiting', player_o NULL) via create_lobby and keeps it alive with lobby_heartbeat; /c/$username finds it with open_lobby (fresh within 60s) and joins with join_lobby, otherwise redirects home.
+- Shared game links: host creates an open lobby (games row 'waiting', player_o NULL) via create_lobby and keeps it alive with lobby_heartbeat; /c/$username finds it with open_lobby (fresh within 60s) and joins with join_lobby, otherwise says the host is away and keeps checking.
 - Daily puzzle = beat a deterministic defender (defenderReply in src/lib/puzzle.ts) from a generated position with a known 5+ move winning line; server re-validates the full move list. Hinted days are never saved, so they break streaks.
 - Account deletion (src/lib/account.functions.ts) removes the login and personal rows but keeps finished games, anonymising the profile to deleted-user-<id>; profiles has no FK to auth.users so it survives (opponents keep their history).
 - Blocking is a friendships row with status blocked (requester = blocker), created via block_user; is_blocked guards requests, invite links and lobbies.

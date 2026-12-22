@@ -41,7 +41,7 @@ export function InstallButton() {
         <Download className="h-4 w-4" /> <span className="hidden sm:inline">Install</span>
       </button>
       {tip && (
-        <p className="absolute right-0 top-11 z-50 w-56 rounded-md border bg-popover p-3 text-xs text-popover-foreground shadow">
+        <p className="fixed right-3 top-14 z-50 w-56 sm:absolute sm:right-0 sm:top-11 rounded-md border bg-popover p-3 text-xs text-popover-foreground shadow">
           Tap the Share button in Safari, then “Add to Home Screen”.
         </p>
       )}

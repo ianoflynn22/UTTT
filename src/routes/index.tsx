@@ -101,31 +101,42 @@ function Index() {
       : "Play on any open board"
     : null;
 
+  const more = (
+    <>
+      <Link to="/online" className="rounded-full border px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground">
+        Play online for a rating →
+      </Link>{" "}
+      <Link to="/puzzle" className="rounded-full border px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground">
+        Today's puzzle →
+      </Link>
+    </>
+  );
+
   return (
-    <main className="min-h-screen px-4 py-8 font-sans">
+    <main className="min-h-screen px-4 py-4 font-sans sm:py-8">
       <GameAdLayout>
       <div className="mx-auto max-w-5xl">
         <header className="text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">X · O · +</p>
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+          <p className="hidden font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground sm:block">X · O · +</p>
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:mt-2 sm:text-5xl">
             Ultimate Tic-Tac-Toe <span className="text-player-plus">Plus</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
+          <p className="mx-auto mt-3 hidden max-w-xl text-sm text-muted-foreground sm:block">
             Nine tic-tac-toe boards in one, where every move decides where your opponent plays next. Free to play against the computer,
             a friend or online, with a new puzzle every day.
           </p>
         </header>
 
-        <section className="mt-8 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]">
-          <label className="grid gap-1 text-sm">
-            <span className="font-mono text-xs uppercase text-muted-foreground">Mode</span>
-            <select value={mode} onChange={(e) => start(e.target.value as Mode)} className="rounded-md border bg-background p-2">
+        <section className="mt-3 grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:mt-8 sm:gap-3 sm:p-4 sm:grid-cols-[1fr_1fr_auto]">
+          <label className="col-span-2 grid gap-1 text-sm sm:col-span-1">
+            <span className="font-mono text-xs uppercase text-muted-foreground max-sm:sr-only">Mode</span>
+            <select value={mode} onChange={(e) => start(e.target.value as Mode)} className="w-full min-w-0 text-base sm:text-sm rounded-md border bg-background p-2">
               {(Object.keys(MODE_INFO) as Mode[]).map((m) => <option key={m} value={m}>{MODE_INFO[m].name}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm">
-            <span className="font-mono text-xs uppercase text-muted-foreground">Opponent</span>
-            <select value={opponent} onChange={(e) => { setOpponent(e.target.value as Opponent); setState(newGame(mode)); }} className="rounded-md border bg-background p-2">
+            <span className="font-mono text-xs uppercase text-muted-foreground max-sm:sr-only">Opponent</span>
+            <select value={opponent} onChange={(e) => { setOpponent(e.target.value as Opponent); setState(newGame(mode)); }} className="w-full min-w-0 text-base sm:text-sm rounded-md border bg-background p-2">
               <option value="friend">Pass and Play</option>
               <option value="easy">Bot · Easy</option>
               <option value="medium">Bot · Medium</option>
@@ -137,21 +148,15 @@ function Index() {
           </button>
         </section>
 
-        <div className="mt-4 text-center" aria-live="polite">
+        <div className="mt-3 text-center sm:mt-4" aria-live="polite">
           <p className="font-display text-xl font-bold">{status}</p>
-          {sub && <p className="mt-1 text-sm text-muted-foreground">{sub}</p>}
-          <p className="mt-3">
-            <Link to="/online" className="rounded-full border px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground">
-              Play online for a rating →
-            </Link>{" "}
-            <Link to="/puzzle" className="rounded-full border px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground">
-              Today's puzzle →
-            </Link>
-          </p>
+          {sub && <p className="text-sm text-muted-foreground sm:mt-1">{sub}</p>}
+          <p className="mt-3 hidden sm:block">{more}</p>
         </div>
 
         <BoardView state={state} locked={locked} onPlay={play} />
 
+        <p className="mt-5 flex flex-wrap justify-center gap-2 sm:hidden">{more}</p>
         <section className="mx-auto mt-8 max-w-2xl rounded-xl border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
           <h2 className="mb-2 font-display text-base font-bold text-foreground">How to play · {MODE_INFO[mode].name}</h2>
           {MODE_INFO[mode].rules}

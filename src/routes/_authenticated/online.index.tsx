@@ -46,16 +46,22 @@ function OnlinePage() {
   // If we got matched while waiting, jump straight into the game.
   useEffect(() => {
     if (!games) return;
-    const active = games.find((g) => g.status === "active");
+    const active = games.find((g) => g.status === "active" && !g.friendGame && g.mode === mode);
     if (active && searching) {
       setSearching(false);
       navigate({ to: "/online/$gameId", params: { gameId: active.id } });
     }
-  }, [games, searching, navigate]);
+  }, [games, searching, mode, navigate]);
 
   const start = async () => {
     setError(null);
-    const res = await findMatchFn({ data: { mode } });
+    let res: Awaited<ReturnType<typeof findMatchFn>>;
+    try {
+      res = await findMatchFn({ data: { mode } });
+    } catch {
+      setError("Couldn't start the search. Check your connection and try again.");
+      return;
+    }
     track("game_start", { mode, type: "online" });
     if (res.gameId) {
       navigate({ to: "/online/$gameId", params: { gameId: res.gameId } });

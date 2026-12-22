@@ -34,14 +34,24 @@ function InvitePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // An open lobby only exists while the host is waiting on the game page; otherwise send visitors home.
+  // An open lobby only exists while the host is on the game page. On a phone the host often leaves it for a
+  // moment to send the link, so keep checking instead of turning the visitor away.
   useEffect(() => {
-    supabase.rpc("open_lobby", { _username: username }).then(({ data }) => {
+    let stop = false;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      const { data } = await supabase.rpc("open_lobby", { _username: username });
+      if (stop) return;
       const row = data?.[0] ?? null;
       setLobby(row);
-      if (!row) navigate({ to: "/", replace: true });
-    });
-  }, [username, navigate]);
+      if (!row) t = setTimeout(check, 5000);
+    };
+    void check();
+    return () => {
+      stop = true;
+      clearTimeout(t);
+    };
+  }, [username]);
 
   const join = async () => {
     if (!lobby) return;
@@ -57,13 +67,25 @@ function InvitePage() {
     if (gid) navigate({ to: "/online/$gameId", params: { gameId: gid } });
   };
 
+  if (lobby === null)
+    return (
+      <main className="mx-auto max-w-md px-4 py-16 text-center">
+        <h1 className="font-display text-2xl font-bold">{username} isn't waiting right now</h1>
+        <p className="mt-2 text-muted-foreground">
+          Ask them to open their game page again. This page checks every few seconds and lets you in as soon as they're back.
+        </p>
+        <Link to="/" className="mt-6 block w-full rounded-md bg-primary py-2 font-medium text-primary-foreground">
+          Play the computer instead
+        </Link>
+      </main>
+    );
   if (!lobby) return <main className="mx-auto max-w-md px-4 py-16 text-center text-sm text-muted-foreground">Looking for {username}'s game…</main>;
 
   return (
     <main className="mx-auto max-w-md px-4 py-16 text-center">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Challenge</p>
       <h1 className="mt-2 font-display text-3xl font-bold">{username} wants to play</h1>
-      <p className="mt-2 text-muted-foreground">{MODE_INFO[lobby.mode as Mode]?.name ?? lobby.mode} · rated · {username} is waiting in the lobby now.</p>
+      <p className="mt-2 text-muted-foreground">{MODE_INFO[lobby.mode as Mode]?.name ?? lobby.mode} · unrated · {username} is waiting in the lobby now.</p>
       {user ? (
         <button disabled={busy} onClick={join} className="mt-6 w-full rounded-md bg-primary py-2 font-medium text-primary-foreground disabled:opacity-50">
           {busy ? "Joining…" : "Accept and play"}

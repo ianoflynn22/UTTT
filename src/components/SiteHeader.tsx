@@ -73,7 +73,7 @@ export function SiteHeader() {
   );
   return (
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
-      <nav className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-3">
+      <nav className="mx-auto flex max-w-5xl items-center px-3 py-3 sm:gap-1 sm:px-4">
         <Link to="/" className="mr-auto shrink-0 font-display text-lg font-bold">
           UTTT<span className="text-player-plus">+</span>
         </Link>

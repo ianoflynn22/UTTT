@@ -247,8 +247,8 @@ function FriendsPage() {
             {incoming.map((f) => {
               const p = profiles?.get(f.requester_id);
               return (
-                <div key={f.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm">
-                  <span className="flex-1">{p ? `${flag(p.country)} ${p.username}` : "Player"}</span>
+                <div key={f.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">
+                  <span className="min-w-0 flex-1 break-words max-sm:basis-full">{p ? `${flag(p.country)} ${p.username}` : "Player"}</span>
                   <button onClick={() => accept(f.id)} className="rounded-md bg-primary px-3 py-1.5 font-bold text-primary-foreground">Accept</button>
                   <button onClick={() => remove(f.id)} className="rounded-md border px-3 py-1.5 text-sm">Decline</button>
                   <button onClick={() => block(f.requester_id)} className="rounded-md border border-destructive/50 px-3 py-1.5 text-sm text-destructive">Block</button>
@@ -266,7 +266,7 @@ function FriendsPage() {
             {outgoing.map((f) => {
               const p = profiles?.get(f.addressee_id);
               return (
-                <div key={f.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm">
+                <div key={f.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">
                   <span className="flex-1 text-muted-foreground">Waiting… {p ? `${flag(p.country)} ${p.username}` : ""}</span>
                   <button onClick={() => remove(f.id)} className="rounded-md border px-3 py-1.5 text-sm">Cancel</button>
                 </div>
@@ -283,7 +283,7 @@ function FriendsPage() {
             {blocked.map((f) => {
               const p = profiles?.get(f.addressee_id);
               return (
-                <div key={f.id} className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm">
+                <div key={f.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">
                   <span className="flex-1 text-muted-foreground">{p ? `${flag(p.country)} ${p.username}` : "Player"}</span>
                   <button onClick={() => remove(f.id)} className="rounded-md border px-3 py-1.5 text-sm">Unblock</button>
                 </div>
@@ -305,7 +305,7 @@ function FriendsPage() {
               return (
                 <div key={f.id} className="rounded-xl border bg-card p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="min-w-0 flex-1 break-words font-medium">{p ? `${flag(p.country)} ${p.username}` : "Player"}</span>
+                    <span className="min-w-0 flex-1 break-words font-medium max-sm:basis-full">{p ? `${flag(p.country)} ${p.username}` : "Player"}</span>
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", live?.online ? "bg-player-o" : "bg-muted-foreground/40")} />
                       {activity.isError ? "Status unavailable" : !activity.data ? "Checking…" : live?.online ? "Online" : "Offline"}
@@ -321,7 +321,7 @@ function FriendsPage() {
                   </div>}
                   {rec.size > 0 && (
                     <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      {Object.entries(rec).map(([m, r]) => (
+                      {[...rec].map(([m, r]) => (
                         <span key={m} className="inline-flex items-baseline gap-1.5">
                           <span className="font-mono text-[10px] uppercase text-muted-foreground">{modeName(m)}</span>
                           <span className="inline-flex items-baseline gap-2">
@@ -351,7 +351,7 @@ function FriendsPage() {
               const name = p ? `${flag(p.country)} ${p.username}` : "player";
               return (
                 <div key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 text-sm">
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1 break-words max-sm:basis-full">
                     {c.status === "active" ? (
                       <>
                         <span className="font-medium">Game vs {name}</span> · <span className="text-muted-foreground">{modeName(c.mode)}</span>
@@ -405,7 +405,7 @@ function ShareLink() {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm">
       <span className="text-muted-foreground">Share a game link:</span>
-      <select value={mode} onChange={(e) => setMode(e.target.value as Mode)} className="rounded-md border bg-background p-1.5">
+      <select value={mode} onChange={(e) => setMode(e.target.value as Mode)} className="rounded-md border bg-background p-1.5 text-base sm:text-sm">
         {(Object.keys(MODE_INFO) as Mode[]).map((m) => <option key={m} value={m}>{MODE_INFO[m].name}</option>)}
       </select>
       <button onClick={create} className="ml-auto rounded-md bg-primary px-3 py-1.5 text-primary-foreground">Create link</button>
