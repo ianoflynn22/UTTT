@@ -8,7 +8,7 @@ const WEEK = ["win-1", "trap", "win-2", "trap", "win-3", "game"];
 const LAUNCH_TUTORIALS = 3;
 const START = Date.UTC(2026, 11, 21);
 /** The launch batch covers every day before this one. */
-export const DAILY_FROM = "2026-12-26";
+export const DAILY_FROM = "2026-12-24";
 const DAY = 86_400_000;
 
 export function videoFor(date: string): string {
