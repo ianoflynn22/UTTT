@@ -1,0 +1,16 @@
+{
+  "name": "uttt-videos",
+  "private": true,
+  "type": "module",
+  "description": "Short vertical videos for UTTT+. Kept apart from the website so its packages never ship with the site.",
+  "scripts": {
+    "make": "bun make.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@expo-google-fonts/dm-sans": "^0.4.2",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
+    "@napi-rs/canvas": "^0.1.80",
+    "kokoro-js": "^1.2.1"
+  }
+}

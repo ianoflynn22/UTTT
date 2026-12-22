@@ -1,0 +1,17 @@
+// Which video goes out on which day. Weeks start on Monday; the first week began 2026-12-28.
+import { TUTORIALS } from "./tutorials";
+
+export const VIDEOS = ["win-1", "win-2", "win-3", "trap", "game", ...TUTORIALS.map((t) => t.id)];
+
+const WEEK = ["win-1", "trap", "win-2", "trap", "win-3", "game"];
+const START = Date.UTC(2026, 11, 28);
+const DAY = 86_400_000;
+
+export function videoFor(date: string): string {
+  const day = Math.round((Date.parse(`${date}T00:00:00Z`) - START) / DAY);
+  if (!Number.isFinite(day)) throw new Error(`Bad date "${date}"`);
+  const weekday = ((day % 7) + 7) % 7;
+  if (weekday < 6) return WEEK[weekday]!;
+  // Sundays work through the tutorials once, then go back to puzzles.
+  return TUTORIALS[Math.floor(day / 7)]?.id ?? "win-2";
+}
