@@ -23,5 +23,5 @@ On a computer with [Bun](https://bun.sh) and ffmpeg: `bun install`, then
   captions go into a folder called "UTTT videos".
 
 **Files:** `positions.ts` finds and proves the puzzles, `formats.ts` scripts the daily videos,
-`tutorials.ts` scripts the tutorials, `schedule.ts` picks the day's video, `draw.ts` draws frames,
+`tutorials.ts` scripts the tutorials, `story.ts` plays out the full games in them, `schedule.ts` picks the day's video, `draw.ts` draws frames,
 `reel.ts` records them, `sound.ts` and `voice.ts` make the audio.

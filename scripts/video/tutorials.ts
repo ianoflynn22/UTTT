@@ -5,6 +5,7 @@ import { C } from "./draw";
 import { endCard, TAGS, type Post } from "./formats";
 import { findPuzzle } from "./positions";
 import { claimed, put, Reel, turn } from "./reel";
+import { playOn } from "./story";
 
 interface Tutorial {
   id: string;
@@ -61,25 +62,25 @@ export const TUTORIALS: Tutorial[] = [
         await r.wait(0.8);
       }
       await r.heard();
-      let s = claimed(newGame("ultimate"), 0, "X", [0, 1, 2]);
-      s = claimed(s, 4, "X", [0, 4, 8]);
-      s = claimed(s, 1, "O", [2, 4, 6]);
-      s = put(s, 0, { 4: "O", 7: "O" });
-      s = put(s, 1, { 0: "X", 8: "X" });
-      s = put(s, 4, { 1: "O", 5: "O" });
-      s = put(s, 8, { 2: "X", 5: "X", 0: "O", 4: "O" });
-      s = put(s, 3, { 4: "O", 8: "X" });
-      s = put(s, 2, { 8: "O" });
-      r.set(turn(s, "X", 8));
+      // The same game carries on: fast-forward to X's first small board, then to the win.
+      const { steps } = playOn(r.state, 15269);
+      const first = 9;
+      await r.title("A few moves later…");
+      await r.skim(steps.slice(0, first), 2.6);
       await r.title("3 squares in a row wins [x:a small board].");
       await r.say("Get three in a row to win a small board.");
-      r.mark([{ b: 8, c: 8 }], C.X);
+      r.mark([steps[first]!.move], C.X);
+      await r.wait(1.4);
+      await r.play(steps[first]!.move);
       await r.heard();
+      await r.skim(steps.slice(first + 1, -1), 2.6);
       await r.title("3 boards in a row wins [g:the game].");
       await r.say("Win three of those boards in a row, and you win the game.");
-      await r.wait(0.5);
-      await r.play({ b: 8, c: 8 });
+      r.mark([steps.at(-1)!.move], C.X);
+      await r.wait(2);
+      await r.play(steps.at(-1)!.move);
       r.expectWinner("X");
+      await r.heard();
       await outro(r, "Try it at utttplus.com.", "Your square. [g:Their board.]");
     },
   },
@@ -127,12 +128,11 @@ export const TUTORIALS: Tutorial[] = [
     title: "How to play Ultimate Tic-Tac-Toe Plus",
     caption: "How to play Ultimate Tic-Tac-Toe Plus: 16 boards, 256 squares and wild cards.",
     async record(r) {
-      let s = newGame("ultimateplus");
-      r.set(s);
+      r.set(newGame("ultimateplus"));
       r.v.title = "[g:256 squares] of tic-tac-toe.";
       r.v.sub = "How to play Ultimate Tic-Tac-Toe Plus";
       await r.say(
-        "This is Ultimate Tic-Tac-Toe Plus. Sixteen boards, each one four by four. That's two hundred and fifty six squares.",
+        "This is Ultimate Tic-Tac-Toe Plus. Sixteen boards. Two hundred and fifty six squares.",
       );
       await r.heard();
       await r.title("Same rule: your square, [g:their board].");
@@ -147,29 +147,38 @@ export const TUTORIALS: Tutorial[] = [
       await r.wait(1);
       await r.play({ b: 3, c: 6 }, { rng: [0] });
       await r.heard();
-      s = put(r.state, 6, { 0: "X", 5: "X", 10: "X", 1: "O", 2: "O" });
-      s = put(s, 9, { 1: "O", 2: "O", 7: "X" });
-      r.set(turn(s, "X", 6));
+      // The same game carries on, fast-forwarded between the three moments that matter.
+      const { steps } = playOn(r.state, 1836);
+      const [won, wild] = [29, 39];
+      await r.title("Fast-forward a bit…");
+      await r.skim(steps.slice(0, won), 6);
       await r.title("4 in a row wins [x:a board].");
       await r.say("Four in a row wins a board.");
-      r.mark([{ b: 6, c: 15 }], C.X);
-      await r.wait(0.9);
-      await r.play({ b: 6, c: 15 }, { rng: [1, 1] });
+      r.mark([steps[won]!.move], C.X);
+      await r.wait(1.1);
+      await r.play(steps[won]!.move, { rng: steps[won]!.rng });
       await r.heard();
-      s = claimed(r.state, 0, "X", [0, 5, 10, 15]);
-      s = claimed(s, 1, "O", [3, 6, 9, 12]);
-      s = claimed(s, 3, "X", [0, 4, 8, 12]);
-      s = claimed(s, 9, "X", [4, 5, 6, 7]);
-      s = put(s, 12, { 0: "X", 1: "X", 2: "X", 5: "O", 9: "O", 10: "O" });
-      s = put(s, 14, { 5: "O", 6: "O" });
-      r.set(turn(s, "X", 12));
-      await r.title("4 boards in a row wins [g:everything].");
-      await r.say("And four boards in a row wins the whole thing.");
-      r.outline([3, 6, 9, 12], C.X);
+      await r.skim(steps.slice(won + 1, wild), 6);
+      await r.title("A won board can turn into a [g:+] too.");
+      await r.say("But a board you win can turn into a plus as well.");
+      r.mark([steps[wild]!.move], C.X);
+      await r.wait(1.4);
+      await r.play(steps[wild]!.move, { rng: steps[wild]!.rng });
+      if (r.state.meta[steps[wild]!.move.b] !== "+") throw new Error("That board should be a plus");
+      await r.heard();
+      await r.title("That board counts for [x:X] and [o:O].");
+      await r.say("Then the whole board counts for both players.");
+      r.outline([steps[wild]!.move.b]);
       await r.heard();
       r.v.boards = [];
-      await r.play({ b: 12, c: 3 }, { rng: [1, 1] });
+      await r.skim(steps.slice(wild + 1, -1), 6);
+      await r.title("4 boards in a row wins [g:everything].");
+      await r.say("Four boards in a row wins the whole thing.");
+      r.mark([steps.at(-1)!.move], C.X);
+      await r.wait(1.4);
+      await r.play(steps.at(-1)!.move, { rng: steps.at(-1)!.rng });
       r.expectWinner("X");
+      await r.heard();
       await r.title("[x:X wins.]");
       await r.wait(0.8);
       await outro(r, "Bring a friend. It's at utttplus.com.", "Can you [g:keep track]?");

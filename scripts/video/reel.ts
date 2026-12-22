@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/game";
 import { C, draw, FPS, H, W, type View } from "./draw";
 import { mixdown, RATE, SFX, type Cue, type Sfx } from "./sound";
+import type { Step } from "./story";
 import { speak } from "./voice";
 
 const run = async (cmd: string, args: string[]) => {
@@ -151,9 +152,18 @@ export class Reel {
     this.voiceEnd = 0;
   }
 
+  /** Fast-forward through part of a prepared game. */
+  async skim(steps: Step[], speed: number) {
+    for (const s of steps) await this.play(s.move, { rng: s.rng, speed, volume: 0.45 });
+  }
+
   /** Play a legal move with its full animation. `speed` shrinks every step. */
-  async play(m: Move, o: { speed?: number; send?: boolean; rng?: number[]; shake?: boolean } = {}) {
+  async play(
+    m: Move,
+    o: { speed?: number; volume?: number; send?: boolean; rng?: number[]; shake?: boolean } = {},
+  ) {
     const k = 1 / (o.speed ?? 1);
+    const volume = o.volume ?? 1;
     const prev = this.v.state;
     const queue = [...(o.rng ?? [])];
     const next = applyMove(prev, m, () => queue.shift() ?? 1);
@@ -167,19 +177,19 @@ export class Reel {
     during.lastMove = m;
     this.v.state = during;
     this.v.cells = [];
-    this.sfx(placed);
+    this.sfx(placed, volume);
     await this.animate(0.24 * k, (p) => (this.v.pop = { move: m, p }));
     this.v.pop = null;
 
     if (claimed) {
       this.v.state = { ...next, target: null, over: true, winner: null };
-      this.sfx(next.completed[m.b] === "X" ? "claim" : "claimO");
+      this.sfx(next.completed[m.b] === "X" ? "claim" : "claimO", volume);
       await this.animate(0.5 * k, (p) => (this.v.claim = { b: m.b, p }));
       this.v.claim = null;
     }
     if (!next.over && next.ultimate && o.send !== false) {
       this.v.state = { ...next, over: true };
-      this.sfx("send", 0.8);
+      this.sfx("send", 0.8 * volume);
       await this.animate(
         0.4 * k,
         (p) => (this.v.send = { from: m, to: next.target, p, mark: placed }),
