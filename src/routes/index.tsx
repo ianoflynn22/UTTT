@@ -110,6 +110,10 @@ function Index() {
           <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
             Ultimate Tic-Tac-Toe <span className="text-player-plus">Plus</span>
           </h1>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
+            Nine tic-tac-toe boards in one, where every move decides where your opponent plays next. Free to play against the computer,
+            a friend or online, with a new puzzle every day.
+          </p>
         </header>
 
         <section className="mt-8 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]">
