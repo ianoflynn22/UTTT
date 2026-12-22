@@ -37,13 +37,33 @@ export function GuidePage({
         <p className="font-semibold text-foreground">More guides</p>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
           <li>
+            <Link to="/learn" className="hover:text-foreground">
+              All guides
+            </Link>
+          </li>
+          <li>
             <Link to="/how-to-play" className="hover:text-foreground">
               How to play
             </Link>
           </li>
           <li>
+            <Link to="/openings" className="hover:text-foreground">
+              Openings
+            </Link>
+          </li>
+          <li>
             <Link to="/strategy" className="hover:text-foreground">
               Strategy guide
+            </Link>
+          </li>
+          <li>
+            <Link to="/glossary" className="hover:text-foreground">
+              Glossary
+            </Link>
+          </li>
+          <li>
+            <Link to="/ultimate-vs-tic-tac-toe" className="hover:text-foreground">
+              Ultimate vs regular
             </Link>
           </li>
           <li>
