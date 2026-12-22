@@ -17,6 +17,7 @@
 - [ ] Connect utttplus.com (secured by you; DNS records needed) — connect card shown
 - [x] Ad banners: footer banner site-wide + side rails beside the board (AdSense-ready; placeholders until the AdSense publisher + slot IDs are added)
 - [x] AdSense review fixes: adsbygoogle.js loads site-wide from the root head; slots render nothing until slot IDs are set; custom full-screen ad page removed (AdSense policy risk; use Auto ads vignettes instead)
+- [x] Content for AdSense "low value content" rejection (Dec 2026): longer how-to-play with FAQ, strategy guide, a page per mode, About page, homepage intro text; /app set to noindex until the store apps launch
 - [ ] AdSense: turn on Google's consent message (Privacy & messaging, EEA/UK), request review, then add slot IDs as GOOGLE_ADSENSE_SLOT_HEADER/FOOTER/SIDE secrets
 
 - [x] Admin stats dashboard (/admin): signups, active players, games by mode — done, verified

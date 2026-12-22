@@ -140,6 +140,8 @@ function RootShell({ children }: { children: ReactNode }) {
 const FOOTER_LINKS = [
   { to: "/puzzle", label: "Daily puzzle" },
   { to: "/how-to-play", label: "How to play" },
+  { to: "/strategy", label: "Strategy" },
+  { to: "/about", label: "About" },
   { to: "/app", label: "Get the app" },
   { to: "/privacy", label: "Privacy" },
   { to: "/terms", label: "Terms" },
