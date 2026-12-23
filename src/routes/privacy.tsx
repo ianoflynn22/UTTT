@@ -21,12 +21,13 @@ export const Route = createFileRoute("/privacy")({
 
 function Privacy() {
   return (
-    <LegalPage title="Privacy Policy" updated="22 December 2026">
+    <LegalPage title="Privacy Policy" updated="23 December 2026">
       <p>UTTT+ (utttplus.com) is run by Ian O Flynn in Ireland. This page explains what we collect and why.</p>
       <h2>What we collect</h2>
       <ul>
         <li>Account details: email address, username and (optionally) country.</li>
         <li>Game data: online games, moves, results, ratings, friends and challenges.</li>
+        <li>On your device: puzzle streaks and your record against the bots are kept in your browser. If you sign in, puzzle solves are also saved to your account.</li>
         <li>AI analysis: moves from games you choose to analyse are sent to an AI model to create tips.</li>
         <li>Analytics: pages visited and events like sign-ups and games played, via Google Analytics. In the EEA, UK and Switzerland this only uses cookies if you agree in our consent message. Everywhere, you can turn it off below.</li>
         <li>Ads: the site is funded by ads from Google AdSense. In the EEA, UK and Switzerland, Google's consent message asks before cookies are used for ads, and you can choose "Do not consent".</li>

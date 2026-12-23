@@ -1,34 +1,66 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download } from "lucide-react";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
+// The browser offers its install prompt once, soon after the page loads, so it is kept here for every
+// InstallButton, including ones that appear later.
+let prompt: BIP | null = null;
+const listeners = new Set<() => void>();
+const setPrompt = (e: BIP | null) => {
+  prompt = e;
+  listeners.forEach((l) => l());
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+if (typeof window !== "undefined")
+  window.addEventListener("beforeinstallprompt", (e) => {
+    if (window.matchMedia("(display-mode: standalone)").matches) return;
+    e.preventDefault();
+    setPrompt(e as BIP);
+  });
+
 // One-tap install: uses the browser's install prompt on Android/desktop; iPhone gets Share → Add to Home Screen tips.
-export function InstallButton() {
-  const [evt, setEvt] = useState<BIP | null>(null);
+// With a label it is a text button for use inside a page; without one it is the compact header button.
+export function InstallButton({ label }: { label?: string }) {
+  const evt = useSyncExternalStore(
+    subscribe,
+    () => prompt,
+    () => null,
+  );
   const [ios, setIos] = useState(false);
   const [tip, setTip] = useState(false);
   useEffect(() => {
     if (window.matchMedia("(display-mode: standalone)").matches) return;
-    const h = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BIP);
-    };
-    window.addEventListener("beforeinstallprompt", h);
     setIos(
       /iphone|ipad|ipod/i.test(navigator.userAgent) &&
         !("standalone" in navigator && (navigator as { standalone?: boolean }).standalone),
     );
-    return () => window.removeEventListener("beforeinstallprompt", h);
   }, []);
   if (!evt && !ios) return null;
   const click = async () => {
     if (evt) {
       await evt.prompt();
       await evt.userChoice;
-      setEvt(null);
+      setPrompt(null);
     } else setTip((t) => !t);
   };
+  const how = "Tap the Share button in Safari, then “Add to Home Screen”.";
+  if (label)
+    return (
+      <>
+        <button
+          type="button"
+          onClick={click}
+          className="rounded-full border px-4 py-2 text-sm hover:border-primary"
+        >
+          {label}
+        </button>
+        {tip && <p className="basis-full text-sm text-muted-foreground">{how}</p>}
+      </>
+    );
   return (
     <div className="relative">
       <button
@@ -42,7 +74,7 @@ export function InstallButton() {
       </button>
       {tip && (
         <p className="fixed right-3 top-14 z-50 w-56 sm:absolute sm:right-0 sm:top-11 rounded-md border bg-popover p-3 text-xs text-popover-foreground shadow">
-          Tap the Share button in Safari, then “Add to Home Screen”.
+          {how}
         </p>
       )}
     </div>
