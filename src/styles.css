@@ -3,6 +3,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* First-time visitors, marked on <html> before the page paints (src/lib/guide.ts). */
+@custom-variant newcomer (&:is([data-newcomer] *));
 
 /*
  * Design system definition.

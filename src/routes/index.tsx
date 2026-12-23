@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { track } from "@/lib/analytics";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { applyMove, MODE_INFO, newGame, type GameState, type Mode, type Move } from "@/lib/game";
 import { chooseMove, type Difficulty } from "@/lib/ai";
 import { BoardView } from "@/components/GameBoard";
@@ -8,6 +8,11 @@ import { GameAdLayout } from "@/components/AdBanner";
 import { BotGameDone } from "@/components/BotGameDone";
 import { currentStreak, PROGRESS_EVENT, recordBotGame, solvedDays, type BotRecords } from "@/lib/progress";
 import { dateKey } from "@/lib/puzzle";
+import { boardName, guideDelay, guideText, isNewcomer, LESSON_TURNS, saveGuideSeen, turnsTaken } from "@/lib/guide";
+import { cn } from "@/lib/utils";
+
+// Before paint in the browser; the server has nothing to lay out.
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -55,16 +60,49 @@ export const Route = createFileRoute("/")({
 type Opponent = "friend" | Difficulty;
 
 function Index() {
-  const initialMode = Route.useSearch().mode ?? "ultimate";
+  const asked = Route.useSearch().mode;
+  const initialMode = asked ?? "ultimate";
   const [mode, setMode] = useState<Mode>(initialMode);
   const [opponent, setOpponent] = useState<Opponent>("medium");
   const [state, setState] = useState<GameState>(() => newGame(initialMode));
   const [thinking, setThinking] = useState(false);
   const [records, setRecords] = useState<BotRecords>({});
   const [puzzle, setPuzzle] = useState({ solvedToday: false, streak: 0 });
+  // The guided first game. null until mounted: both layouts are in the page and CSS shows the right one.
+  const canGuide = initialMode === "ultimate";
+  const [guide, setGuide] = useState<boolean | null>(canGuide ? null : false);
   const cpuTurn = opponent !== "friend" && state.current === "O" && !state.over;
 
+  useBrowserLayoutEffect(() => {
+    if (!canGuide) return;
+    const first = isNewcomer();
+    setGuide(first);
+    if (first) setOpponent("easy");
+  }, [canGuide]);
+
+  const turns = turnsTaken(state);
+  useEffect(() => {
+    if (guide && (turns > LESSON_TURNS || state.over)) saveGuideSeen();
+  }, [guide, turns, state.over]);
+
+  const startGuide = () => {
+    setMode("ultimate");
+    setOpponent("easy");
+    setState(newGame("ultimate"));
+    setGuide(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Keeps the game on the board; someone who skips before playing gets the usual bot.
+  const leaveGuide = () => {
+    if (!state.over) track("guide_skip", { turns });
+    if (!state.lastMove) setOpponent("medium");
+    saveGuideSeen();
+    setGuide(false);
+  };
+
   const start = (m: Mode = mode, o: Opponent = opponent) => {
+    setGuide(false);
     setMode(m);
     setOpponent(o);
     setState(newGame(m));
@@ -73,6 +111,7 @@ function Index() {
 
   const play = (mv: Move) => {
     if (cpuTurn || thinking) return;
+    if (guide && !state.lastMove) track("guide_start");
     setState((s) => applyMove(s, mv));
   };
 
@@ -83,12 +122,12 @@ function Index() {
       const mv = chooseMove(state, opponent as Difficulty);
       if (mv) setState((s) => (s === state ? applyMove(s, mv) : s));
       setThinking(false);
-    }, 350);
+    }, guide ? guideDelay(state) : 350);
     return () => {
       clearTimeout(t);
       setThinking(false);
     };
-  }, [cpuTurn, state, opponent]);
+  }, [cpuTurn, state, opponent, guide]);
 
   // Each finished game counts once, whoever made the last move.
   const counted = useRef<GameState | null>(null);
@@ -101,9 +140,10 @@ function Index() {
       type: "offline",
       opponent,
       ...(opponent !== "friend" && { result }),
+      ...(guide && { guided: true }),
     });
     if (opponent !== "friend") setRecords(recordBotGame(state.mode, opponent, result));
-  }, [state, opponent, result]);
+  }, [state, opponent, result, guide]);
 
   // Saved in the browser, so read after mount; again when the player returns to the tab, maybe on a new day.
   useEffect(() => {
@@ -130,9 +170,13 @@ function Index() {
 
   const sub = !state.over && state.ultimate
     ? state.target !== null && state.completed[state.target] === null
-      ? `Must play in board ${state.target + 1}`
+      ? `Must play in ${boardName(state.target, state.size)}`
       : "Play on any open board"
     : null;
+
+  const coach = guideText(state);
+  // While the rules are new, light up the square just played and the board it leads to.
+  const showLink = guide === true && turns <= LESSON_TURNS && !state.over && state.lastMove !== null;
 
   const more = (
     <>
@@ -164,6 +208,30 @@ function Index() {
           </p>
         </header>
 
+        {guide !== false && (
+          <section
+            aria-label="Guided first game"
+            className={cn(
+              "mx-auto mt-3 min-h-[7.5rem] max-w-xl rounded-xl border border-primary/50 bg-card px-4 py-3 sm:mt-6 sm:min-h-0",
+              guide === null && "hidden newcomer:block",
+            )}
+          >
+            <button
+              type="button"
+              onClick={leaveGuide}
+              className="float-right -mr-2 -mt-1.5 ml-1 px-2 py-2 text-sm text-muted-foreground underline hover:text-foreground"
+            >
+              {state.over ? "All modes" : "Skip"}
+            </button>
+            <div aria-live="polite">
+              <p className="font-display text-lg font-bold leading-snug">{coach.title}</p>
+              <p className="mt-1 text-sm">{coach.body}</p>
+            </div>
+          </section>
+        )}
+
+        {guide !== true && (
+        <div className={cn(guide === null && "newcomer:hidden")}>
         <section className="mt-3 grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 sm:mt-8 sm:gap-3 sm:p-4 sm:grid-cols-[1fr_1fr_auto]">
           <label className="col-span-2 grid gap-1 text-sm sm:col-span-1">
             <span className="font-mono text-xs uppercase text-muted-foreground max-sm:sr-only">Mode</span>
@@ -190,8 +258,16 @@ function Index() {
           {sub && <p className="text-sm text-muted-foreground sm:mt-1">{sub}</p>}
           <p className="mt-3 hidden sm:block">{more}</p>
         </div>
+        </div>
+        )}
 
-        <BoardView state={state} locked={locked} onPlay={play} />
+        <BoardView
+          state={state}
+          locked={locked}
+          onPlay={play}
+          hintBoard={showLink ? state.target : null}
+          hintCell={showLink ? state.lastMove : null}
+        />
 
         {state.over && opponent !== "friend" ? (
           <BotGameDone
@@ -208,6 +284,11 @@ function Index() {
         <section className="mx-auto mt-8 max-w-2xl rounded-xl border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
           <h2 className="mb-2 font-display text-base font-bold text-foreground">How to play · {MODE_INFO[mode].name}</h2>
           {MODE_INFO[mode].rules}
+          {state.ultimate && !guide && (
+            <button type="button" onClick={startGuide} className="mt-3 block font-bold text-foreground underline">
+              Show me in an easy game
+            </button>
+          )}
         </section>
 
         <section className="mx-auto mt-6 max-w-2xl space-y-3 text-sm leading-relaxed text-muted-foreground">

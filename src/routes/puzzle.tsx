@@ -261,6 +261,11 @@ function PuzzlePage() {
             </>
           )}
         </p>
+        <p className="mt-2 hidden text-sm newcomer:block">
+          <Link to="/" className="font-bold text-primary underline">
+            New to this game? Learn it in one easy game first
+          </Link>
+        </p>
         <p className="mt-3 min-h-7 font-display text-lg font-bold" aria-live="polite">
           {solved
             ? lastScore ?? best
