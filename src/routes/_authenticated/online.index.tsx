@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { track } from "@/lib/analytics";
 import { findMatch, leaveQueue, listActiveGames } from "@/lib/online-api";
@@ -53,6 +53,36 @@ function OnlinePage() {
     }
   }, [games, searching, mode, navigate]);
 
+  // Keep our place in the queue while searching, and give it up when leaving the page. The server drops
+  // anyone it hasn't heard from for about a minute, so nobody is matched with a closed tab.
+  const searchingRef = useRef(false);
+  useEffect(() => {
+    if (!searching) return;
+    searchingRef.current = true;
+    const t = setInterval(async () => {
+      const res = await findMatchFn({ data: { mode } }).catch(() => null);
+      if (!searchingRef.current) {
+        // Cancelled while the request was on its way: it may have put us back in the queue.
+        if (res && !res.gameId) void leaveQueueFn().catch(() => {});
+        return;
+      }
+      if (res?.gameId) navigate({ to: "/online/$gameId", params: { gameId: res.gameId } });
+    }, 10_000);
+    return () => {
+      searchingRef.current = false;
+      clearInterval(t);
+      void leaveQueueFn().catch(() => {});
+    };
+  }, [searching, mode, findMatchFn, leaveQueueFn, navigate]);
+
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const start = async () => {
     setError(null);
     let res: Awaited<ReturnType<typeof findMatchFn>>;
@@ -60,6 +90,10 @@ function OnlinePage() {
       res = await findMatchFn({ data: { mode } });
     } catch {
       setError("Couldn't start the search. Check your connection and try again.");
+      return;
+    }
+    if (!mounted.current) {
+      if (!res.gameId) void leaveQueueFn().catch(() => {});
       return;
     }
     track("game_start", { mode, type: "online" });
@@ -78,14 +112,13 @@ function OnlinePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const cancel = async () => {
-    setSearching(false);
-    await leaveQueueFn();
-  };
+  const cancel = () => setSearching(false);
 
   const respond = async (gameId: string, accept: boolean) => {
-    await supabase.rpc("respond_challenge", { _game_id: gameId, _accept: accept });
+    setError(null);
+    const { error: rpcErr } = await supabase.rpc("respond_challenge", { _game_id: gameId, _accept: accept });
     qc.invalidateQueries({ queryKey: ["online-active-games"] });
+    if (rpcErr) return setError("That challenge is no longer open.");
     if (accept) navigate({ to: "/online/$gameId", params: { gameId } });
   };
 

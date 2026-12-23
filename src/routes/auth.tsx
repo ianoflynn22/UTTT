@@ -4,6 +4,7 @@ import { track } from "@/lib/analytics";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { takeNext } from "@/lib/auth-next";
 import { useUser } from "@/hooks/use-session";
 
 export const Route = createFileRoute("/auth")({
@@ -58,9 +59,8 @@ function AuthPage() {
 
   useEffect(() => {
     if (user) {
-      const next = sessionStorage.getItem("uttt-next");
-      sessionStorage.removeItem("uttt-next");
-      if (next?.startsWith("/c/")) window.location.assign(next);
+      const next = takeNext();
+      if (next) window.location.assign(next);
       else navigate({ to: "/profile" });
     }
   }, [user, navigate]);

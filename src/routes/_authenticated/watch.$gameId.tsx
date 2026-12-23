@@ -46,7 +46,7 @@ function WatchPage() {
         <p className="min-w-0 break-words text-right"><span className="mr-2 font-display font-bold text-player-o">O</span>{flag(g.oCountry)} {g.oName}</p>
       </div>
       <p className="mt-5 text-center font-display text-xl font-bold" aria-live="polite">
-        {g.status === "finished" ? g.winner ? `${g.winner === "X" ? g.xName : g.oName} wins${g.state.winner !== g.winner ? " — by resignation" : ""}` : "Draw" : `${g.state.current === "X" ? g.xName : g.oName} to move`}
+        {g.status === "finished" ? g.winner ? `${g.winner === "X" ? g.xName : g.oName} wins${g.state.winner !== g.winner ? " — the other player left" : ""}` : "Draw" : `${g.state.current === "X" ? g.xName : g.oName} to move`}
       </p>
       <BoardView state={g.state} locked onPlay={() => {}} hintBoard={g.status === "active" ? g.state.target : null} />
     </>}
