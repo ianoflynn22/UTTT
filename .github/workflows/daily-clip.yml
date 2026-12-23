@@ -1,7 +1,7 @@
 name: Daily video
 on:
   schedule:
-    - cron: "23 0 * * *" # makes tomorrow's video; GitHub often starts this 4 to 6 hours late
+    - cron: "5 1 * * *" # makes tomorrow's video; GitHub often starts this 4 to 6 hours late
   workflow_dispatch:
     inputs:
       video:
