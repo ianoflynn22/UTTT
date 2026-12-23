@@ -109,11 +109,14 @@ function OnlineGame({ gameId }: { gameId: string }) {
   // switching apps doesn't: the lobby then lapses by itself if the host never comes back.
   useEffect(() => {
     if (!isLobby) return;
-    const beat = () => { void supabase.rpc("lobby_heartbeat", { _game_id: gameId }); };
+    // Supabase calls are only sent once awaited or given a then(), so `void supabase.rpc(…)` would do nothing.
+    const beat = () => { supabase.rpc("lobby_heartbeat", { _game_id: gameId }).then(() => {}); };
     beat();
     const t = setInterval(beat, 20000);
-    const close = () => { void supabase.rpc("respond_challenge", { _game_id: gameId, _accept: false }); };
-    return () => { clearInterval(t); close(); };
+    const close = () => { supabase.rpc("respond_challenge", { _game_id: gameId, _accept: false }).then(() => {}); };
+    // Phones pause the timer while the host is in another app, so check in as soon as they return.
+    document.addEventListener("visibilitychange", beat);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", beat); close(); };
   }, [isLobby, gameId]);
 
   if (isLoading) {
