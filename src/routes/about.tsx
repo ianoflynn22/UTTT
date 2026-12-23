@@ -60,9 +60,10 @@ function About() {
 
       <h2>Ads and privacy</h2>
       <p>
-        UTTT+ is free to play and is supported by ads. We only use analytics if you accept cookies,
-        and we never sell your data. The <Link to="/privacy">privacy policy</Link> has the details,
-        and the <Link to="/terms">terms</Link> cover the rules for using the site.
+        UTTT+ is free to play and is supported by ads. We use Google Analytics to see how the site
+        is used. In the EEA, UK and Switzerland it only uses cookies if you agree, and anyone can
+        turn it off on the <Link to="/privacy">privacy page</Link>. We never sell your data. The{" "}
+        <Link to="/terms">terms</Link> cover the rules for using the site.
       </p>
 
       <h2>Contact</h2>

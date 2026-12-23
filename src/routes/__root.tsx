@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { AnalyticsLoader } from "@/components/AnalyticsLoader";
 import { CONSENT_DEFAULTS_SCRIPT } from "@/lib/analytics";
+import { NEWCOMER_SCRIPT } from "@/lib/guide";
 import { ADSENSE_CLIENT, AdFooterBanner, AdHeaderBanner } from "@/components/AdBanner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -132,6 +133,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULTS_SCRIPT }} />
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('uttt-theme')==='light')document.documentElement.classList.add('light')}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: NEWCOMER_SCRIPT }} />
       </head>
       <body>
         {children}
