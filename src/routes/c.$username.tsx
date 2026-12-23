@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
 import { MODE_INFO, type Mode } from "@/lib/game";
 import { track } from "@/lib/analytics";
+import { rememberNext } from "@/lib/auth-next";
 
 
 export const Route = createFileRoute("/c/$username")({
@@ -24,8 +25,6 @@ export const Route = createFileRoute("/c/$username")({
   component: InvitePage,
 });
 
-export const NEXT_KEY = "uttt-next";
-
 function InvitePage() {
   const { username } = Route.useParams();
   const user = useUser();
@@ -34,17 +33,15 @@ function InvitePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // An open lobby only exists while the host is on the game page. On a phone the host often leaves it for a
-  // moment to send the link, so keep checking instead of turning the visitor away.
+  // The lobby closes when the host leaves the game page and can reopen when they come back, so keep checking.
   useEffect(() => {
     let stop = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const check = async () => {
-      const { data } = await supabase.rpc("open_lobby", { _username: username });
+      const { data, error } = await supabase.rpc("open_lobby", { _username: username });
       if (stop) return;
-      const row = data?.[0] ?? null;
-      setLobby(row);
-      if (!row) t = setTimeout(check, 5000);
+      if (!error) setLobby(data?.[0] ?? null);
+      t = setTimeout(check, 5000);
     };
     void check();
     return () => {
@@ -61,7 +58,8 @@ function InvitePage() {
     setBusy(false);
     if (error) {
       if (error.message.includes("SELF")) return setMsg("This is your own game link — share it with a friend!");
-      return navigate({ to: "/", replace: true });
+      if (error.message.includes("LOBBY_CLOSED")) return setLobby(null);
+      return setMsg("Couldn't join the game. Check your connection and try again.");
     }
     track("challenge_send", { mode: lobby.mode, via: "link" });
     if (gid) navigate({ to: "/online/$gameId", params: { gameId: gid } });
@@ -85,13 +83,13 @@ function InvitePage() {
     <main className="mx-auto max-w-md px-4 py-16 text-center">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Challenge</p>
       <h1 className="mt-2 font-display text-3xl font-bold">{username} wants to play</h1>
-      <p className="mt-2 text-muted-foreground">{MODE_INFO[lobby.mode as Mode]?.name ?? lobby.mode} · unrated · {username} is waiting in the lobby now.</p>
+      <p className="mt-2 text-muted-foreground">{MODE_INFO[lobby.mode as Mode]?.name ?? lobby.mode} · unrated · {username} is waiting for you.</p>
       {user ? (
         <button disabled={busy} onClick={join} className="mt-6 w-full rounded-md bg-primary py-2 font-medium text-primary-foreground disabled:opacity-50">
           {busy ? "Joining…" : "Accept and play"}
         </button>
       ) : (
-        <Link to="/auth" onClick={() => sessionStorage.setItem(NEXT_KEY, window.location.pathname)} className="mt-6 block w-full rounded-md bg-primary py-2 font-medium text-primary-foreground">
+        <Link to="/auth" onClick={() => rememberNext(window.location.pathname)} className="mt-6 block w-full rounded-md bg-primary py-2 font-medium text-primary-foreground">
           Sign in to accept
         </Link>
       )}

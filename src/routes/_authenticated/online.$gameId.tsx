@@ -4,9 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { BoardView, markClass } from "@/components/GameBoard";
-import { MODE_INFO, replayStates, type GameState, type Move, type Player } from "@/lib/game";
+import { applyMove, isPlusMode, MODE_INFO, replayStates, type GameState, type Move, type Player } from "@/lib/game";
 import { flag } from "@/lib/countries";
-import { getGame, makeMove, resign } from "@/lib/online-api";
+import { endStalledGame, GAME_NOT_FOUND, getGame, makeMove, resign, type OnlineGameInfo } from "@/lib/online-api";
 import { GameAdLayout } from "@/components/AdBanner";
 import { track } from "@/lib/analytics";
 const trackedGames = new Set<string>();
@@ -25,11 +25,16 @@ export const Route = createFileRoute("/_authenticated/online/$gameId")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: OnlineGame,
+  component: OnlineGamePage,
 });
 
-function OnlineGame() {
+function OnlineGamePage() {
   const { gameId } = Route.useParams();
+  // A rematch changes only the id in the URL, so start each game with a clean slate.
+  return <OnlineGame key={gameId} gameId={gameId} />;
+}
+
+function OnlineGame({ gameId }: { gameId: string }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +42,7 @@ function OnlineGame() {
   const fetchGame = useServerFn(getGame);
   const playMoveFn = useServerFn(makeMove);
   const resignFn = useServerFn(resign);
+  const endFn = useServerFn(endStalledGame);
 
   const { data: game, isLoading, error: loadError } = useQuery({
     queryKey: ["online-game", gameId],
@@ -61,35 +67,53 @@ function OnlineGame() {
 
   const moveMut = useMutation({
     mutationFn: (mv: Move) => playMoveFn({ data: { gameId, move: mv } }),
-    onSuccess: (res) => {
+    onSuccess: async (res, mv) => {
       setError(null);
+      // Show the saved board straight away, and drop any refresh that started before the move was saved.
+      await qc.cancelQueries({ queryKey: ["online-game", gameId] });
+      qc.setQueryData<OnlineGameInfo>(["online-game", gameId], (old) =>
+        old && {
+          ...old,
+          state: res.state,
+          status: res.finished ? "finished" : old.status,
+          winner: res.winner,
+          moves: [...(old.moves ?? []), mv],
+          canEnd: null,
+        },
+      );
       if (res.elos && game) setNewElo(game.myRole === "X" ? res.elos.x : res.elos.o);
       qc.invalidateQueries({ queryKey: ["online-game", gameId] });
       qc.invalidateQueries({ queryKey: ["profile"] });
       qc.invalidateQueries({ queryKey: ["leaderboard"] });
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => {
+      setError(e.message);
+      qc.invalidateQueries({ queryKey: ["online-game", gameId] });
+    },
   });
 
   const respond = async (accept: boolean) => {
     setError(null);
     const { error: rpcErr } = await supabase.rpc("respond_challenge", { _game_id: gameId, _accept: accept });
-    if (rpcErr) return setError(rpcErr.message);
+    if (rpcErr) {
+      qc.invalidateQueries({ queryKey: ["online-game", gameId] });
+      return setError("That didn't work. Check your connection and try again.");
+    }
     qc.invalidateQueries({ queryKey: ["online-game", gameId] });
     qc.invalidateQueries({ queryKey: ["online-active-games"] });
     if (!accept) navigate({ to: "/online" });
   };
 
   const isLobby = !!game && game.status === "waiting" && game.createdByMe && !game.opponent;
-  // Keep the lobby alive while the host is on this page; leaving closes it.
+  // Keep the lobby alive while the host is on this page; going elsewhere on the site closes it. Refreshing or
+  // switching apps doesn't: the lobby then lapses by itself if the host never comes back.
   useEffect(() => {
     if (!isLobby) return;
     const beat = () => { void supabase.rpc("lobby_heartbeat", { _game_id: gameId }); };
     beat();
     const t = setInterval(beat, 20000);
     const close = () => { void supabase.rpc("respond_challenge", { _game_id: gameId, _accept: false }); };
-    window.addEventListener("pagehide", close);
-    return () => { clearInterval(t); window.removeEventListener("pagehide", close); close(); };
+    return () => { clearInterval(t); close(); };
   }, [isLobby, gameId]);
 
   if (isLoading) {
@@ -99,10 +123,20 @@ function OnlineGame() {
       </main>
     );
   }
-  if (loadError || !game) {
+  const gone = loadError?.message === GAME_NOT_FOUND;
+  if (!game || gone) {
+    const challenged = game?.status === "waiting" && game.createdByMe ? game.opponent : null;
     return (
       <main className="mx-auto max-w-3xl px-4 py-10">
-        <p className="text-sm text-muted-foreground">Game not found.</p>
+        <p className="text-sm text-muted-foreground">
+          {challenged
+            ? `${challenged.username} declined your challenge.`
+            : game
+              ? "This game was cancelled."
+              : loadError && !gone
+                ? "Couldn't load the game. Trying again…"
+                : "Game not found."}
+        </p>
         <Link to="/online" className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
           Back to lobby
         </Link>
@@ -110,13 +144,14 @@ function OnlineGame() {
     );
   }
 
-  const finished = game.status === "finished" || game.state.over;
+  const calledOff = game.status === "abandoned";
+  const finished = game.status === "finished" || calledOff || game.state.over;
   // The match record is the source of truth: a resignation has a winner even though the board doesn't.
   const winner: Player | null = finished ? (game.winner ?? game.state.winner) : null;
   const state = game.state;
   const oppName = game.opponent ? `${flag(game.opponent.country)} ${game.opponent.username}` : "player";
   const waiting = game.status === "waiting";
-  if (finished && typeof window !== "undefined" && !trackedGames.has(game.id)) {
+  if (finished && !calledOff && typeof window !== "undefined" && !trackedGames.has(game.id)) {
     trackedGames.add(game.id);
     track("game_complete", { mode: game.mode, type: "online", result: winner === null ? "draw" : winner === game.myRole ? "win" : "loss" });
   }
@@ -129,15 +164,20 @@ function OnlineGame() {
       : game.createdByMe
       ? `Waiting for ${oppName} to accept your challenge…`
       : `${oppName} has challenged you!`
+    : calledOff
+      ? "Game called off"
     : finished
       ? winner === null
         ? "It's a draw"
         : winner === game.myRole
-          ? game.resigned ? `You win — ${oppName} resigned` : "You win!"
-          : game.resigned ? "You resigned" : `${oppName} wins`
+          ? game.timedOut ? `You win — ${oppName} left` : game.resigned ? `You win — ${oppName} resigned` : "You win!"
+          : game.timedOut ? "You lost — you were away too long" : game.resigned ? "You resigned" : `${oppName} wins`
       : myTurn
         ? "Your move"
         : "Opponent's move…";
+
+  // Draw our own mark at once. Plus modes wait for the server, which decides whether it becomes a +.
+  const shown = moveMut.isPending && moveMut.variables && !isPlusMode(game.mode) ? applyMove(state, moveMut.variables) : state;
 
   const resultClass = finished && winner ? (winner === game.myRole ? "text-primary" : markClass(winner)) : "";
 
@@ -173,13 +213,35 @@ function OnlineGame() {
             <p className="mt-2 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 font-mono text-xs uppercase text-muted-foreground">
               {winner ? (
                 <>
-                  <span className={resultClass}>{winner}</span> wins{game.resigned ? " by resignation" : ""}
+                  <span className={resultClass}>{winner}</span> wins{game.timedOut ? " by default" : game.resigned ? " by resignation" : ""}
                 </>
               ) : (
-                <>Draw</>
+                <>{calledOff ? "No result" : "Draw"}</>
               )}
-              {" · "}{game.friendGame ? "Unrated friend game" : "Rated"}
+              {" · "}{game.friendGame ? "Unrated friend game" : calledOff ? "Ratings unchanged" : "Rated"}
             </p>
+          )}
+          {loadError && !finished && <p className="mt-2 text-sm text-muted-foreground" role="status">Connection lost. Reconnecting…</p>}
+          {game.canEnd && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm">
+              <span className="text-muted-foreground">
+                {game.canEnd === "win" ? `${oppName} seems to have left.` : `${oppName} hasn't made a move.`}
+              </span>
+              <button
+                onClick={() =>
+                  endFn({ data: { gameId } })
+                    .catch((e: Error) => setError(e.message))
+                    .finally(() => {
+                      qc.invalidateQueries({ queryKey: ["online-game", gameId] });
+                      qc.invalidateQueries({ queryKey: ["profile"] });
+                      qc.invalidateQueries({ queryKey: ["leaderboard"] });
+                    })
+                }
+                className="rounded-md bg-primary px-3 py-1.5 font-bold text-primary-foreground"
+              >
+                {game.canEnd === "win" ? "Claim the win" : "Leave game (no rating change)"}
+              </button>
+            </div>
           )}
           {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
         </header>
@@ -187,7 +249,7 @@ function OnlineGame() {
         {finished ? (
           <Replay game={game} winner={winner} />
         ) : (
-          <BoardView state={state} locked={locked} onPlay={(mv) => moveMut.mutate(mv)} />
+          <BoardView state={shown} locked={locked} onPlay={(mv) => moveMut.mutate(mv)} />
         )}
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -224,20 +286,7 @@ function OnlineGame() {
               Delete game
             </button>
           )}
-          {finished && game.opponent && (
-            <button
-              onClick={async () => {
-                setError(null);
-                const { data: gid, error: rErr } = await supabase.rpc("rematch_opponent", { _game_id: gameId });
-                if (rErr || !gid) return setError("Couldn't start a rematch — you may already have a game open with this player.");
-                track("challenge_send", { mode: game.mode, type: "rematch" });
-                navigate({ to: "/online/$gameId", params: { gameId: gid as string } });
-              }}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
-            >
-              Rematch
-            </button>
-          )}
+          {finished && !calledOff && game.opponent && <Rematch game={game} opponentId={game.opponent.id} onError={setError} />}
           {finished && !game.friendGame && (
             <Link to="/online" search={{ auto: game.mode }} className="rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
               Play next match
@@ -249,6 +298,63 @@ function OnlineGame() {
       </div>
       </GameAdLayout>
     </main>
+  );
+}
+
+/** Starts a rematch, or joins the one the opponent has already asked for. */
+function Rematch({ game, opponentId, onError }: { game: OnlineGameInfo; opponentId: string; onError: (msg: string | null) => void }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  // Any open game with this opponent in this mode; the database allows only one at a time.
+  const { data: open, refetch } = useQuery({
+    queryKey: ["rematch", game.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("games")
+        .select("id, status, created_by")
+        .eq("mode", game.mode)
+        .in("status", ["waiting", "active"])
+        .or(`player_x.eq.${opponentId},player_o.eq.${opponentId}`)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return data[0] ?? null;
+    },
+    refetchInterval: 4000,
+  });
+  const invited = open?.status === "waiting" && open.created_by === opponentId;
+
+  const start = async () => {
+    onError(null);
+    setBusy(true);
+    try {
+      let next = (await refetch()).data;
+      if (!next) {
+        const { data: gid } = await supabase.rpc("rematch_opponent", { _game_id: game.id });
+        if (gid) track("challenge_send", { mode: game.mode, type: "rematch" });
+        // No id usually means the opponent asked at the same moment, so look for their game.
+        next = gid ? { id: gid, status: "waiting", created_by: null } : (await refetch()).data;
+      }
+      if (!next) return onError("Couldn't start a rematch. Try again.");
+      if (next.status === "waiting" && next.created_by === opponentId) {
+        const { error } = await supabase.rpc("respond_challenge", { _game_id: next.id, _accept: true });
+        if (error) return onError("That rematch is no longer open. Try again.");
+      }
+      navigate({ to: "/online/$gameId", params: { gameId: next.id } });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {invited && (
+        <p className="basis-full text-center text-sm font-bold" role="status">{game.opponent?.username} wants a rematch!</p>
+      )}
+      <button onClick={start} disabled={busy} className="rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground disabled:opacity-60">
+        {invited ? "Accept rematch" : "Rematch"}
+      </button>
+    </>
   );
 }
 
@@ -367,7 +473,7 @@ function ShareMatch({ game, winner }: { game: NonNullable<Awaited<ReturnType<typ
     opponent: game.opponent?.username ?? null,
     delta,
     moves: game.moves?.length ?? 0,
-    resigned: !!game.resigned,
+    resigned: !!game.resigned && !game.timedOut,
     rated: !game.friendGame,
   });
   const share = async () => {

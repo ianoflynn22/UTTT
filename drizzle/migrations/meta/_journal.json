@@ -141,6 +141,13 @@
       "when": 1792832723239,
       "tag": "0019_friend_presence_and_spectating",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798042633072,
+      "tag": "0020_matchmaking_and_lobby_fixes",
+      "breakpoints": true
     }
   ]
 }

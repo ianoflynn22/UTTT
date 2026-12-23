@@ -182,8 +182,11 @@ function FriendsPage() {
   };
 
   const respondChallenge = async (gameId: string, accept: boolean) => {
-    await supabase.rpc("respond_challenge", { _game_id: gameId, _accept: accept });
+    setMsg(null);
+    const { error } = await supabase.rpc("respond_challenge", { _game_id: gameId, _accept: accept });
     qc.invalidateQueries({ queryKey: ["online-active-games"] });
+    qc.invalidateQueries({ queryKey: ["challenges", user.id] });
+    if (error) return setMsg("That challenge is no longer open.");
     if (accept) navigate({ to: "/online/$gameId", params: { gameId } });
   };
 
