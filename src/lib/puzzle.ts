@@ -24,6 +24,9 @@ export function dateKey(d: Date = new Date()): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** First day in the puzzle archive. */
+export const ARCHIVE_START = "2026-10-01";
+
 export const MIN_PUZZLE_MOVES = 5;
 
 /** Greedy one-ply policy used by both the defender and the generator's attacker. */

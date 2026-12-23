@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DailyPuzzleDoticsRouteImport } from './routes/daily-puzzle[.]ics'
 import { Route as GlossaryRouteImport } from './routes/glossary'
 import { Route as HowToPlayRouteImport } from './routes/how-to-play'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
@@ -62,6 +63,11 @@ const AppRoute = AppRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyPuzzleDoticsRoute = DailyPuzzleDoticsRouteImport.update({
+  id: '/daily-puzzle.ics',
+  path: '/daily-puzzle.ics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GlossaryRoute = GlossaryRouteImport.update({
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/daily-puzzle.ics': typeof DailyPuzzleDoticsRoute
   '/glossary': typeof GlossaryRoute
   '/how-to-play': typeof HowToPlayRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -229,6 +236,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/daily-puzzle.ics': typeof DailyPuzzleDoticsRoute
   '/glossary': typeof GlossaryRoute
   '/how-to-play': typeof HowToPlayRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRoute
+  '/daily-puzzle.ics': typeof DailyPuzzleDoticsRoute
   '/glossary': typeof GlossaryRoute
   '/how-to-play': typeof HowToPlayRoute
   '/leaderboard': typeof LeaderboardRoute
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/auth'
+    | '/daily-puzzle.ics'
     | '/glossary'
     | '/how-to-play'
     | '/leaderboard'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/auth'
+    | '/daily-puzzle.ics'
     | '/glossary'
     | '/how-to-play'
     | '/leaderboard'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/auth'
+    | '/daily-puzzle.ics'
     | '/glossary'
     | '/how-to-play'
     | '/leaderboard'
@@ -391,6 +403,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRoute
+  DailyPuzzleDoticsRoute: typeof DailyPuzzleDoticsRoute
   GlossaryRoute: typeof GlossaryRoute
   HowToPlayRoute: typeof HowToPlayRoute
   LeaderboardRoute: typeof LeaderboardRoute
@@ -446,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-puzzle.ics': {
+      id: '/daily-puzzle.ics'
+      path: '/daily-puzzle.ics'
+      fullPath: '/daily-puzzle.ics'
+      preLoaderRoute: typeof DailyPuzzleDoticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/glossary': {
@@ -655,6 +675,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AppRoute: AppRoute,
   AuthRoute: AuthRoute,
+  DailyPuzzleDoticsRoute: DailyPuzzleDoticsRoute,
   GlossaryRoute: GlossaryRoute,
   HowToPlayRoute: HowToPlayRoute,
   LeaderboardRoute: LeaderboardRoute,

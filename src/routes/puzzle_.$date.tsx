@@ -2,9 +2,9 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { track } from "@/lib/analytics";
 import type { Move } from "@/lib/game";
-import { dailyPuzzle, dateKey } from "@/lib/puzzle";
+import { ARCHIVE_START, dailyPuzzle, dateKey } from "@/lib/puzzle";
 import { BoardView } from "@/components/GameBoard";
-import { ARCHIVE_START } from "./puzzle";
+import { shiftDay } from "@/lib/progress";
 
 const POS = [
   "top-left",
@@ -30,12 +30,6 @@ function longDate(key: string) {
     year: "numeric",
     timeZone: "UTC",
   });
-}
-
-function shiftDay(key: string, days: number) {
-  const d = new Date(`${key}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return dateKey(d);
 }
 
 export const Route = createFileRoute("/puzzle_/$date")({

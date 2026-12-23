@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { SiteHeader } from "@/components/SiteHeader";
 import { FriendPresence } from "@/components/FriendPresence";
+import { PuzzleSync } from "@/components/PuzzleSync";
 import { supabase } from "@/integrations/supabase/client";
 import appCss from "../styles.css?url";
 import { AnalyticsLoader } from "@/components/AnalyticsLoader";
@@ -192,6 +193,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <FriendPresence />
+      <PuzzleSync />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteHeader />
       <AdHeaderBanner />

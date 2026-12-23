@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { dateKey } from "@/lib/puzzle";
-import { ARCHIVE, ARCHIVE_START } from "./puzzle";
+import { ARCHIVE_START, dateKey } from "@/lib/puzzle";
+import { archiveBests, solvedDays } from "@/lib/progress";
 
 export const Route = createFileRoute("/puzzle_/archive")({
   staticData: { sitemap: true },
@@ -39,8 +39,8 @@ function ArchivePage() {
   const [daily, setDaily] = useState<string[]>([]);
   const [practice, setPractice] = useState<Record<string, number>>({});
   useEffect(() => {
-    setDaily(JSON.parse(localStorage.getItem("uttt-puzzle-solved") || "[]"));
-    setPractice(JSON.parse(localStorage.getItem(ARCHIVE) || "{}"));
+    setDaily(solvedDays());
+    setPractice(archiveBests());
   }, []);
 
   return (

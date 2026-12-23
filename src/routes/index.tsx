@@ -1,10 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { track } from "@/lib/analytics";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { applyMove, MODE_INFO, newGame, type GameState, type Mode, type Move } from "@/lib/game";
 import { chooseMove, type Difficulty } from "@/lib/ai";
 import { BoardView } from "@/components/GameBoard";
 import { GameAdLayout } from "@/components/AdBanner";
+import { BotGameDone } from "@/components/BotGameDone";
+import { currentStreak, PROGRESS_EVENT, recordBotGame, solvedDays, type BotRecords } from "@/lib/progress";
+import { dateKey } from "@/lib/puzzle";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -57,17 +60,20 @@ function Index() {
   const [opponent, setOpponent] = useState<Opponent>("medium");
   const [state, setState] = useState<GameState>(() => newGame(initialMode));
   const [thinking, setThinking] = useState(false);
+  const [records, setRecords] = useState<BotRecords>({});
+  const [puzzle, setPuzzle] = useState({ solvedToday: false, streak: 0 });
   const cpuTurn = opponent !== "friend" && state.current === "O" && !state.over;
 
-  const start = (m: Mode = mode) => {
+  const start = (m: Mode = mode, o: Opponent = opponent) => {
     setMode(m);
+    setOpponent(o);
     setState(newGame(m));
     track("game_start", { mode: m, type: "offline" });
   };
 
   const play = (mv: Move) => {
     if (cpuTurn || thinking) return;
-    setState((s) => { const n = applyMove(s, mv); if (n.over && !s.over) track("game_complete", { mode: n.mode, type: "offline" }); return n; });
+    setState((s) => applyMove(s, mv));
   };
 
   useEffect(() => {
@@ -83,6 +89,33 @@ function Index() {
       setThinking(false);
     };
   }, [cpuTurn, state, opponent]);
+
+  // Each finished game counts once, whoever made the last move.
+  const counted = useRef<GameState | null>(null);
+  const result = state.winner === "X" ? "won" : state.winner ? "lost" : "drawn";
+  useEffect(() => {
+    if (!state.over || counted.current === state) return;
+    counted.current = state;
+    track("game_complete", {
+      mode: state.mode,
+      type: "offline",
+      opponent,
+      ...(opponent !== "friend" && { result }),
+    });
+    if (opponent !== "friend") setRecords(recordBotGame(state.mode, opponent, result));
+  }, [state, opponent, result]);
+
+  // Saved in the browser, so read after mount; again when the player returns to the tab, maybe on a new day.
+  useEffect(() => {
+    const load = () => setPuzzle({ solvedToday: solvedDays().includes(dateKey()), streak: currentStreak() });
+    load();
+    window.addEventListener(PROGRESS_EVENT, load);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      window.removeEventListener(PROGRESS_EVENT, load);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
 
   const locked = cpuTurn || thinking;
   const status = state.over
@@ -107,7 +140,11 @@ function Index() {
         Play online for a rating →
       </Link>{" "}
       <Link to="/puzzle" className="rounded-full border px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground">
-        Today's puzzle →
+        {puzzle.solvedToday
+          ? "Today's puzzle: solved"
+          : puzzle.streak
+            ? `Keep your ${puzzle.streak}-day puzzle streak →`
+            : "Today's puzzle →"}
       </Link>
     </>
   );
@@ -156,7 +193,18 @@ function Index() {
 
         <BoardView state={state} locked={locked} onPlay={play} />
 
-        <p className="mt-5 flex flex-wrap justify-center gap-2 sm:hidden">{more}</p>
+        {state.over && opponent !== "friend" ? (
+          <BotGameDone
+            mode={state.mode}
+            level={opponent}
+            result={result}
+            records={records}
+            puzzle={puzzle}
+            onPlay={start}
+          />
+        ) : (
+          <p className="mt-5 flex flex-wrap justify-center gap-2 sm:hidden">{more}</p>
+        )}
         <section className="mx-auto mt-8 max-w-2xl rounded-xl border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
           <h2 className="mb-2 font-display text-base font-bold text-foreground">How to play · {MODE_INFO[mode].name}</h2>
           {MODE_INFO[mode].rules}
