@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getRouterInstance } from "@tanstack/react-start";
 import { sitemapPathForLocation, sitemapStaticPaths, sitemapXML, type SitemapEntry } from "@/lib/sitemap";
-import { dateKey } from "@/lib/puzzle";
-import { ARCHIVE_START } from "./puzzle";
+import { ARCHIVE_START, dateKey } from "@/lib/puzzle";
 
 const BASE_URL = "https://utttplus.com";
 

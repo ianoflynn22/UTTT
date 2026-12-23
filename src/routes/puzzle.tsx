@@ -1,15 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { applyMove, isLegal, type GameState, type Move } from "@/lib/game";
-import { dailyPuzzle, dateKey, defenderReply, hintMove, type DailyPuzzle } from "@/lib/puzzle";
+import { ARCHIVE_START, dailyPuzzle, dateKey, defenderReply, hintMove, type DailyPuzzle } from "@/lib/puzzle";
 import { BoardView, markClass } from "@/components/GameBoard";
 import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-session";
-import { submitPuzzleSolve } from "@/lib/puzzle.functions";
+import { PuzzleDone } from "@/components/PuzzleDone";
+import { useSaveSolves } from "@/components/PuzzleSync";
+import {
+  archiveBests,
+  bestMoves,
+  currentStreak,
+  hintedDays,
+  markHinted,
+  PROGRESS_EVENT,
+  saveArchiveSolve,
+  saveDailyBest,
+  saveDailySolve,
+  solvedDays,
+} from "@/lib/progress";
 import { flag } from "@/lib/countries";
 
 export const Route = createFileRoute("/puzzle")({
@@ -35,11 +47,6 @@ export const Route = createFileRoute("/puzzle")({
   component: PuzzlePage,
 });
 
-const STORE = "uttt-puzzle-solved";
-const HINTED = "uttt-puzzle-hinted";
-const BEST = "uttt-puzzle-best";
-export const ARCHIVE = "uttt-puzzle-archive";
-export const ARCHIVE_START = "2026-10-01";
 type Row = { user_id: string; username: string; country: string; current_streak: number; best_streak: number };
 type ScoreRow = { user_id: string; username: string; country: string; moves: number; tries: number };
 
@@ -59,55 +66,76 @@ function PuzzlePage() {
   const [lastScore, setLastScore] = useState<number | null>(null);
   const [hint, setHint] = useState<Move | null>(null);
   const user = useUser();
-  const qc = useQueryClient();
-  const submit = useServerFn(submitPuzzleSolve);
+  const saveSolves = useSaveSolves();
   const { date } = Route.useSearch();
   const [archive, setArchive] = useState(false);
   // Pending bot reply or reset; cancelled when the page switches to another puzzle.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // The current day. Moves on when a tab left open overnight is looked at again.
+  const [today, setToday] = useState(() => dateKey());
+  // The day it was when the puzzle on screen was loaded.
+  const loadedDay = useRef(today);
+  // Bumped to load the puzzle again from saved progress.
+  const [reload, setReload] = useState(0);
+  const doneRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const today = dateKey();
-    const isPast = !!date && date < today && date >= ARCHIVE_START;
+    const now = dateKey();
+    const isPast = !!date && date < now && date >= ARCHIVE_START;
     setArchive(isPast);
-    const k = isPast ? date! : today;
+    const k = isPast ? date! : now;
     clearTimeout(timer.current);
+    setToday(now);
+    loadedDay.current = now;
     setReplying(false);
     setHint(null);
     setKey(k);
-    setResult(null);
-    setHinted(false);
-    setBanked(false);
-    setBest(null);
     setMine([]);
     setLine([]);
     setStep(null);
     setLastScore(null);
     setTries(0);
-    const solved: string[] = JSON.parse(localStorage.getItem(STORE) || "[]");
-    if (solved.includes(k)) setResult("solved");
-    const hintedDays: string[] = JSON.parse(localStorage.getItem(HINTED) || "[]");
-    if (hintedDays.includes(k)) setHinted(true);
-    if (solved.includes(k)) setBanked(true);
-    if (isPast) {
-      const done: Record<string, number> = JSON.parse(localStorage.getItem(ARCHIVE) || "{}");
-      if (typeof done[k] === "number") {
-        setBest(done[k]!);
-        setBanked(true);
-      }
-    }
-    const bests: Record<string, number> = JSON.parse(localStorage.getItem(BEST) || "{}");
-    if (typeof bests[k] === "number") setBest(bests[k]!);
-    let s = 0;
-    const d = new Date();
-    if (!solved.includes(k)) d.setUTCDate(d.getUTCDate() - 1);
-    while (solved.includes(dateKey(d))) {
-      s++;
-      d.setUTCDate(d.getUTCDate() - 1);
-    }
-    setStreak(s);
+    const solved = solvedDays().includes(k);
+    setResult(solved ? "solved" : null);
+    setHinted(hintedDays().includes(k));
+    setBanked(solved || (isPast && typeof archiveBests()[k] === "number"));
+    setBest(bestMoves(k));
+    setStreak(currentStreak(now));
     return () => clearTimeout(timer.current);
-  }, [date]);
+  }, [date, reload]);
+
+  // Solves can arrive from the player's account, and a new puzzle starts at midnight UTC. Neither may
+  // interrupt an attempt: then only the streak and the day are updated.
+  const busy = mine.length > 0 && result !== "solved";
+  const justSolved = lastScore !== null;
+  useEffect(() => {
+    const refresh = () => {
+      setStreak(currentStreak());
+      if (!busy && !justSolved) setReload((n) => n + 1);
+    };
+    const newDay = () => {
+      if (document.visibilityState !== "visible" || dateKey() === loadedDay.current) return;
+      setToday(dateKey());
+      setStreak(currentStreak());
+      if (!busy) setReload((n) => n + 1);
+    };
+    // At midnight with the page on screen, only offer the new puzzle rather than swapping it in.
+    const tick = setInterval(() => setToday(dateKey()), 30_000);
+    window.addEventListener(PROGRESS_EVENT, refresh);
+    document.addEventListener("visibilitychange", newDay);
+    return () => {
+      clearInterval(tick);
+      window.removeEventListener(PROGRESS_EVENT, refresh);
+      document.removeEventListener("visibilitychange", newDay);
+    };
+  }, [busy, justSolved]);
+
+  // The end screen sits below the board; bring it into view on small screens after a win.
+  useEffect(() => {
+    if (!justSolved) return;
+    const t = setTimeout(() => doneRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 900);
+    return () => clearTimeout(t);
+  }, [justSolved]);
 
   const puzzle = useMemo(() => (key ? dailyPuzzle(key) : null), [key]);
   useEffect(() => {
@@ -149,8 +177,7 @@ function PuzzlePage() {
       return;
     if (archive) setHinted(true);
     else if (!hinted) {
-      const h: string[] = JSON.parse(localStorage.getItem(HINTED) || "[]");
-      localStorage.setItem(HINTED, JSON.stringify([...h, key]));
+      markHinted(key);
       setHinted(true);
       setStreak(0);
     }
@@ -179,33 +206,18 @@ function PuzzlePage() {
       setBanked(true);
       if (archive) {
         // Archive puzzles are practice: saved on this device only, never streaks or leaderboards.
-        const done: Record<string, number> = JSON.parse(localStorage.getItem(ARCHIVE) || "{}");
-        if (typeof done[key] !== "number" || score < done[key]!) done[key] = score;
-        localStorage.setItem(ARCHIVE, JSON.stringify(done));
+        saveArchiveSolve(key, score);
         setBest((b) => (b === null ? score : Math.min(b, score)));
         return;
       }
-      const bests: Record<string, number> = JSON.parse(localStorage.getItem(BEST) || "{}");
-      if (typeof bests[key] !== "number" || score < bests[key]!) {
-        bests[key] = score;
-        localStorage.setItem(BEST, JSON.stringify(bests));
-      }
+      saveDailyBest(key, score);
       setBest((b) => (b === null ? score : Math.min(b, score)));
       track("puzzle_solved", { tries: tries + 1, hinted, moves: score });
       // A hinted day never counts: no saved solve, so the streak stays broken.
       if (hinted) return;
-      const solved: string[] = JSON.parse(localStorage.getItem(STORE) || "[]");
-      if (!solved.includes(key)) {
-        localStorage.setItem(STORE, JSON.stringify([...solved, key]));
-        setStreak((x) => x + 1);
-      }
-      if (user)
-        submit({ data: { day: key, moves: nextMine, tries: tries + 1 } })
-          .then(() => {
-            qc.invalidateQueries({ queryKey: ["puzzle-streaks"] });
-            qc.invalidateQueries({ queryKey: ["puzzle-day-scores", key] });
-          })
-          .catch(() => {});
+      saveDailySolve(key, nextMine, tries + 1);
+      setStreak(currentStreak());
+      if (user) void saveSolves();
       return;
     }
     setReplying(true);
@@ -264,55 +276,6 @@ function PuzzlePage() {
                     ? `Playing again — your best is ${best ?? "–"}`
                     : ""}
         </p>
-        {solved && (
-          <>
-            <div className="mb-3 flex items-center justify-center gap-2 font-mono text-sm">
-              <button onClick={() => setStep(0)} className="rounded border px-2 py-1" aria-label="First move">
-                ⏮
-              </button>
-              <button
-                onClick={() => setStep(Math.max(0, shownStep - 1))}
-                className="rounded border px-2 py-1"
-                aria-label="Previous move"
-              >
-                ◀
-              </button>
-              <span className="min-w-24 text-muted-foreground">
-                Move {shownStep} / {frames.length - 1}
-              </span>
-              <button
-                onClick={() => setStep(Math.min(frames.length - 1, shownStep + 1))}
-                className="rounded border px-2 py-1"
-                aria-label="Next move"
-              >
-                ▶
-              </button>
-              <button
-                onClick={() => setStep(frames.length - 1)}
-                className="rounded border px-2 py-1"
-                aria-label="Last move"
-              >
-                ⏭
-              </button>
-            </div>
-            <div className="mb-3 flex flex-wrap items-center justify-center gap-3 text-sm">
-              <span className="font-mono text-muted-foreground">
-                Par {puzzle.attackerMoves} · Your best {best ?? lastScore ?? "–"}
-              </span>
-              <button onClick={retry} className="rounded-full border border-primary px-4 py-1.5 font-bold text-primary">
-                Try to beat it
-              </button>
-              <ShareResult
-                day={key}
-                moves={lastScore ?? best}
-                tries={lastScore === null ? null : tries + 1}
-                hinted={hinted}
-                final={frames[frames.length - 1]!}
-                puzzle={puzzle}
-              />
-            </div>
-          </>
-        )}
         <BoardView
           state={shown}
           locked={result !== null || replying}
@@ -320,6 +283,61 @@ function PuzzlePage() {
           hintBoard={!solved && hint && freeChoice ? hint.b : null}
           hintCell={!solved && hint && !freeChoice ? hint : null}
         />
+        {solved && (
+          <>
+            <div className="mt-3 flex items-center justify-center gap-2 font-mono text-sm">
+              {(
+                [
+                  ["⏮", "First move", 0],
+                  ["◀", "Previous move", Math.max(0, shownStep - 1)],
+                  ["▶", "Next move", Math.min(frames.length - 1, shownStep + 1)],
+                  ["⏭", "Last move", frames.length - 1],
+                ] as const
+              ).map(([icon, name, to], i) => (
+                <Fragment key={name}>
+                  {i === 2 && (
+                    <span className="min-w-24 text-muted-foreground">
+                      Move {shownStep} / {frames.length - 1}
+                    </span>
+                  )}
+                  <button onClick={() => setStep(to)} className="rounded border px-3 py-2" aria-label={name}>
+                    {icon}
+                  </button>
+                </Fragment>
+              ))}
+            </div>
+            <div ref={doneRef} className="scroll-mb-4">
+              <PuzzleDone
+                day={key}
+                today={today}
+                archive={archive}
+                hinted={hinted}
+                signedIn={user !== null}
+                summary={`${best === null ? "" : `Your best: ${best} moves. `}Par: ${puzzle.attackerMoves}.`}
+                onNewPuzzle={() => setReload((n) => n + 1)}
+                countdown={<NextPuzzleCountdown />}
+                actions={
+                  <>
+                    <ShareResult
+                      day={key}
+                      moves={lastScore ?? best}
+                      tries={lastScore === null ? null : tries + 1}
+                      hinted={hinted}
+                      final={frames[frames.length - 1]!}
+                      puzzle={puzzle}
+                    />
+                    <button
+                      onClick={retry}
+                      className="rounded-full border border-primary px-4 py-1.5 font-bold text-primary"
+                    >
+                      Try to beat it
+                    </button>
+                  </>
+                }
+              />
+            </div>
+          </>
+        )}
         {!solved && !banked && result === null && !replying && (
           <button onClick={useHint} className="mt-3 mr-2 rounded-full border px-4 py-1.5 text-sm text-muted-foreground">
             Hint{hinted ? "" : " (ends streak)"}
@@ -328,18 +346,14 @@ function PuzzlePage() {
         {hinted && !solved && (
           <p className="mt-2 text-xs text-muted-foreground">Hint used — today won't count towards your streak.</p>
         )}
-        {hinted && solved && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Solved with a hint — today doesn't count towards your streak.
-          </p>
-        )}
         {!solved && mine.length > 0 && result === null && !replying && (
           <button onClick={reset} className="mt-3 rounded-full border px-4 py-1.5 text-sm text-muted-foreground">
             Restart puzzle
           </button>
         )}
-        <TodayScores day={key} signedIn={!!user} />
-        <StreakBoard signedIn={!!user} />
+        <TodayScores day={key} signedIn={!!user} countdown={!solved || archive} />
+        {/* Signed out, this is only a sign-in line, which the end screen already has. */}
+        {(user || !solved || archive) && <StreakBoard signedIn={!!user} />}
         <p className="mt-6">
           <Link to="/" className="rounded-full border px-4 py-1.5 text-sm text-muted-foreground hover:text-foreground">
             Play a full game →
@@ -467,7 +481,7 @@ function ShareResult({
     </>
   );
 }
-function TodayScores({ day, signedIn }: { day: string; signedIn: boolean }) {
+function TodayScores({ day, signedIn, countdown }: { day: string; signedIn: boolean; countdown: boolean }) {
   const { data } = useQuery({
     queryKey: ["puzzle-day-scores", day],
     enabled: signedIn,
@@ -477,11 +491,16 @@ function TodayScores({ day, signedIn }: { day: string; signedIn: boolean }) {
       return (data ?? []) as ScoreRow[];
     },
   });
-  if (!signedIn) return <NextPuzzleCountdown />;
+  const next = countdown && (
+    <div className="mt-10">
+      <NextPuzzleCountdown />
+    </div>
+  );
+  if (!signedIn) return next;
   const rows = data ?? [];
   return (
     <>
-      <NextPuzzleCountdown />
+      {next}
       <section className="mx-auto mt-4 max-w-3xl rounded-xl border bg-card p-4 text-left">
         <h2 className="font-display text-base font-bold">Today's best scores</h2>
         <p className="mt-1 text-xs text-muted-foreground">Fewest of your own moves to win today's puzzle.</p>
@@ -518,7 +537,7 @@ function StreakBoard({ signedIn }: { signedIn: boolean }) {
         <Link to="/auth" className="underline">
           Sign in
         </Link>{" "}
-        to save your streak and join the streak leaderboard.
+        to save your streak from today on and join the streak leaderboard.
       </p>
     );
   }
@@ -570,7 +589,7 @@ function NextPuzzleCountdown() {
     return () => clearInterval(id);
   }, []);
   return (
-    <p className="mx-auto mt-10 max-w-3xl text-center font-mono text-sm text-muted-foreground">
+    <p className="mx-auto max-w-3xl text-center font-mono text-sm text-muted-foreground">
       Next puzzle in <span className="font-bold text-foreground">{left ?? "--:--:--"}</span>
       {" · "}
       <Link to="/puzzle/archive" className="font-sans underline hover:text-foreground">

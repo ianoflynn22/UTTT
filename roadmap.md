@@ -65,3 +65,4 @@
 - [x] Spectate / online dot for friends (accepted friends only, read-only, block-aware)
 - [x] Verify friends watching with a real active friend game (Watch button, live board, read-only confirmed)
 - [x] Weekly leaderboard
+- [x] Reasons to come back: end screens after the daily puzzle (streak, last 7 days, countdown, calendar reminder, past puzzle) and after bot games (record, bots beaten, next bot); signed-out solves saved on sign-in; a tab left open overnight loads the new puzzle
