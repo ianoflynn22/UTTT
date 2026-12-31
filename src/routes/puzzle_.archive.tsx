@@ -48,7 +48,7 @@ function ArchivePage() {
       <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Archive</p>
       <h1 className="mt-2 font-display text-3xl font-bold">Past puzzles</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Every day UTTT+ posts a new Ultimate Tic-Tac-Toe position with a forced win of five or more moves against a computer
+        Every day UTTT+ posts a new Ultimate Tic-Tac-Toe position that can be won in five or more moves against a computer
         defender. Replay any previous daily puzzle for practice. Only today's puzzle counts for streaks and leaderboards. Stuck?
         The <Link to="/strategy" className="underline hover:text-foreground">strategy guide</Link> explains forcing sequences.{" "}
         <Link to="/puzzle" className="underline hover:text-foreground">Today's puzzle</Link>
