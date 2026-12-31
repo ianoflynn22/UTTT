@@ -28,6 +28,13 @@ export const Route = createFileRoute("/puzzle")({
   validateSearch: (s: Record<string, unknown>): { date?: string } =>
     typeof s["date"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["date"]) ? { date: s["date"] } : {},
   staticData: { sitemap: true },
+  // The day is chosen here so the server sends the real position, not a loading message.
+  loaderDeps: ({ search }) => ({ date: search.date }),
+  loader: ({ deps: { date } }) => {
+    const now = dateKey();
+    const archive = !!date && date < now && date >= ARCHIVE_START;
+    return { day: archive ? date : now, archive };
+  },
   head: () => ({
     meta: [
       { title: "Daily Ultimate Tic-Tac-Toe Puzzle — UTTT+" },
@@ -51,8 +58,10 @@ type Row = { user_id: string; username: string; country: string; current_streak:
 type ScoreRow = { user_id: string; username: string; country: string; moves: number; tries: number };
 
 function PuzzlePage() {
-  const [key, setKey] = useState<string | null>(null);
-  const [state, setState] = useState<GameState | null>(null);
+  const loaded = Route.useLoaderData();
+  const [key, setKey] = useState(loaded.day);
+  const puzzle = useMemo(() => dailyPuzzle(key), [key]);
+  const [state, setState] = useState<GameState>(puzzle.start);
   const [mine, setMine] = useState<Move[]>([]);
   const [line, setLine] = useState<Move[]>([]);
   const [result, setResult] = useState<"solved" | "wrong" | null>(null);
@@ -68,7 +77,7 @@ function PuzzlePage() {
   const user = useUser();
   const saveSolves = useSaveSolves();
   const { date } = Route.useSearch();
-  const [archive, setArchive] = useState(false);
+  const [archive, setArchive] = useState(loaded.archive);
   // Pending bot reply or reset; cancelled when the page switches to another puzzle.
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The current day. Moves on when a tab left open overnight is looked at again.
@@ -137,22 +146,17 @@ function PuzzlePage() {
     return () => clearTimeout(t);
   }, [justSolved]);
 
-  const puzzle = useMemo(() => (key ? dailyPuzzle(key) : null), [key]);
   useEffect(() => {
-    if (puzzle) setState(puzzle.start);
+    setState(puzzle.start);
   }, [puzzle]);
 
   // Winning line to replay: the player's own if they just solved it, otherwise the stored solution.
-  const replayLine = line.length && result === "solved" ? line : (puzzle?.line ?? []);
+  const replayLine = line.length && result === "solved" ? line : puzzle.line;
   const frames = useMemo(() => {
-    if (!puzzle) return [];
     const f = [puzzle.start];
     for (const m of replayLine) f.push(applyMove(f[f.length - 1]!, m));
     return f;
   }, [puzzle, replayLine]);
-
-  if (!puzzle || !state || !key)
-    return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted-foreground">Loading puzzle…</main>;
 
   const side = puzzle.start.current;
   const reset = () => {
@@ -364,8 +368,50 @@ function PuzzlePage() {
             Play a full game →
           </Link>
         </p>
+        <PuzzleGuide />
       </div>
     </main>
+  );
+}
+
+/** Explains the puzzle under the board, for people (and search engines) landing here first. */
+function PuzzleGuide() {
+  return (
+    <section className="mx-auto mt-12 max-w-2xl space-y-3 border-t pt-8 text-left leading-relaxed text-muted-foreground [&_a]:underline [&_a:hover]:text-foreground [&_h2]:pt-4 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground">
+      <h2>How the daily puzzle works</h2>
+      <p>
+        You join an Ultimate Tic-Tac-Toe game part-way through and have to win it from there. The square you pick
+        decides which small board the Bot plays in next, and its square decides yours. Win three small boards in a
+        row to win the game. If you lose or draw, the position resets and you can try again.
+      </p>
+      <p>
+        Everyone gets the same position each day, and a new one appears at midnight UTC. The Bot always answers the
+        same moves in the same way, so you can learn from a failed attempt and change one move at a time.
+      </p>
+      <h2>What par means</h2>
+      <p>
+        Before a position is used, the site plays it out to check that it can be won in five to twelve of your own
+        moves. Par is the length of the win it found. It isn't always the shortest one, so beating par is possible on
+        some days.
+      </p>
+      <h2>How to find the win</h2>
+      <ul className="list-disc space-y-2 pl-5">
+        <li>Look at the big board first. Which small boards would complete a line of three for you?</li>
+        <li>Before each move, check where it sends the Bot. A good square is a bad one if it hands over a board.</li>
+        <li>Avoid sending the Bot to a finished board, because it can then play anywhere.</li>
+        <li>Watch which squares the Bot chooses after a failed try, then use its replies to steer the game.</li>
+      </ul>
+      <p>
+        The <Link to="/strategy">strategy guide</Link> covers these ideas in more depth, and the{" "}
+        <Link to="/how-to-play">rules</Link> explain the game from the start. You can replay older positions in the{" "}
+        <Link to="/puzzle/archive">puzzle archive</Link>.
+      </p>
+      <h2>Streaks and hints</h2>
+      <p>
+        Solving the puzzle on the day adds to your streak. Using a hint ends the streak, and that day doesn't count
+        towards a new one. Past puzzles are for practice and never change it.
+      </p>
+    </section>
   );
 }
 

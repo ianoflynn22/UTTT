@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,6 +128,25 @@ function Leaderboard() {
       <p className="mt-4 text-sm text-muted-foreground">Tap a name to see their record and add them as a friend.</p>
       </>
       )}
+      <section className="mt-12 space-y-3 border-t pt-8 leading-relaxed text-muted-foreground [&_a]:underline [&_a:hover]:text-foreground [&_h2]:pt-4 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground">
+        <h2>How ratings work</h2>
+        <p>
+          Each of the four modes has its own rating, and every player starts at 0. After a rated game the winner gains
+          points and the loser drops some. Beating someone rated above you is worth more than beating someone below
+          you. This is the Elo system, which chess also uses.
+        </p>
+        <h2>Which games count</h2>
+        <p>
+          Only games found through <Link to="/online">online matchmaking</Link> change your rating. Games against the
+          computer, games with friends and rematches are unrated, so you can practise without risk. The server checks
+          every online move against the rules.
+        </p>
+        <h2>Getting better</h2>
+        <p>
+          The <Link to="/strategy">strategy guide</Link> and <Link to="/openings">openings guide</Link> are good places
+          to start, and the <Link to="/puzzle">daily puzzle</Link> is practice for finishing games.
+        </p>
+      </section>
     </main>
   );
 }

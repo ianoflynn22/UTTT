@@ -33,7 +33,7 @@ function longDate(key: string) {
 }
 
 export const Route = createFileRoute("/puzzle_/$date")({
-  staticData: { sitemap: true }, // each day is listed in sitemap.xml by the sitemap route
+  staticData: { sitemap: false }, // for sharing, not search: the days are too alike (see robots below)
   loader: ({ params }) => {
     const { date } = params;
     const today = dateKey();
@@ -44,14 +44,16 @@ export const Route = createFileRoute("/puzzle_/$date")({
     const date = params.date;
     const url = `https://utttplus.com/puzzle/${date}`;
     const title = `Ultimate Tic-Tac-Toe Puzzle, ${longDate(date)} — UTTT+`;
-    let desc = `The UTTT+ daily Ultimate Tic-Tac-Toe puzzle for ${longDate(date)}. Find the forced win against the computer defender.`;
+    let desc = `The UTTT+ daily Ultimate Tic-Tac-Toe puzzle for ${longDate(date)}. Can you beat the computer defender?`;
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       const p = dailyPuzzle(date);
-      desc = `${p.start.current} to move and win in ${p.attackerMoves} moves. The UTTT+ daily Ultimate Tic-Tac-Toe puzzle for ${longDate(date)}: can you find the forced win?`;
+      desc = `${p.start.current} to move and win in ${p.attackerMoves} moves. The UTTT+ daily Ultimate Tic-Tac-Toe puzzle for ${longDate(date)}: can you find the win?`;
     }
     return {
       meta: [
         { title },
+        // Near-identical pages by the dozen look like thin content to Google. Links still work.
+        { name: "robots", content: "noindex, follow" },
         { name: "description", content: desc },
         { property: "og:title", content: `UTTT+ Daily Puzzle, ${longDate(date)}` },
         { property: "og:description", content: desc },

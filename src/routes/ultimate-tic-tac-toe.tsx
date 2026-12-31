@@ -84,7 +84,7 @@ function Page() {
         with a friend on the same device, or online against other players. Online games are rated,
         with a separate rating for each mode, and the <Link to="/leaderboard">leaderboard</Link>{" "}
         shows the top players. If you want a challenge without an opponent, the{" "}
-        <Link to="/puzzle">daily puzzle</Link> gives you a position with a forced win to find.
+        <Link to="/puzzle">daily puzzle</Link> gives you a position with a win to find.
       </p>
       <p>
         Want to improve? Start with the <Link to="/strategy">strategy guide</Link>. When you're

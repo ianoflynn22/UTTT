@@ -40,7 +40,7 @@ const GUIDES: { to: string; title: string; blurb: string; group: string }[] = [
     group: "Get better",
     to: "/puzzle",
     title: "Daily puzzle",
-    blurb: "Find the forced win in a new position every day.",
+    blurb: "Find the win in a new position every day.",
   },
   {
     group: "Game modes",
